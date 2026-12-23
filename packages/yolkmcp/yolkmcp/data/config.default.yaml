@@ -1,0 +1,58 @@
+# YolkMCP Server Configuration (SSoT)
+#
+# Per-machine values live here, so this file ships with no machine-specific paths.
+# Run `yolkmcp init` to create your user config outside site-packages and enable packs.
+
+packs:
+  # Strict opt-in: Core tools (io_read_json, io_write_json, prompt_enhance) are always active.
+  # Uncomment the packs you want to enable, or pass `--packs all` / `--packs media2d,comfyui`
+  # to `yolkmcp serve` (or set YOLKMCP_PACKS=...).
+  enabled:
+    # - media2d   # 6 tools  | extra: pip install "yolkmcp[media2d]"
+    # - comfyui   # 10 tools | extra: pip install "yolkmcp[comfyui]"
+    # - cloud     # 3 tools  | extra: pip install "yolkmcp[cloud]"
+    # - video     # 3 tools  | extra: pip install "yolkmcp[video]"
+    # - vision    # 2 tools  | extra: pip install "yolkmcp[vision]"
+    # - docs      # 5 tools  | extra: pip install "yolkmcp[docs]"
+
+comfyui:
+  base_url: "http://127.0.0.1:8188"
+  max_concurrent: 1
+  # Post-render VRAM/RAM release via POST /free: "never" | "video" | "always".
+  # "video" unloads heavy video models (e.g. LTX-2.5) after completion while keeping image models warm.
+  unload_after_render: "video"
+  timeout:
+    image:
+      poll_interval: 5
+      max_attempts: 180
+    video:
+      poll_interval: 10
+      max_attempts: 180
+
+# Optional per-machine overrides. When omitted/commented, YolkMCP uses bundled read-only
+# templates/workflows and the OS user cache directory for vision model weights.
+# Resolution order: {project_root}/.opencode/{templates,workflows}/ -> user paths -> bundled data.
+# paths:
+#   templates: "/path/to/custom/templates"
+#   workflows: "/path/to/custom/workflows"
+#   models: "/path/to/model/cache"
+
+# Video provider (AtlasCloud). Separate from ComfyUI on purpose: two providers, two poll
+# profiles, and no coupling between them.
+atlascloud:
+  base_url: "https://api.atlascloud.ai/api/v1"
+  # NAME of the key variable read strictly from {project_root}/.env (project-scoped billing).
+  # ATLASCLOUD_API_KEY lives in {project_root}/.env — never here.
+  api_key_env: "ATLASCLOUD_API_KEY"
+  timeout:
+    poll_interval: 10
+    max_attempts: 180
+
+# Video provider (Higgsfield Cloud). Separate poll profile and project-scoped key.
+higgsfield:
+  base_url: "https://api.higgsfield.ai"
+  # NAME of the key variable read strictly from {project_root}/.env ("<KEY_ID>:<KEY_SECRET>").
+  api_key_env: "HIGGSFIELD_API_KEY"
+  timeout:
+    poll_interval: 10
+    max_attempts: 180

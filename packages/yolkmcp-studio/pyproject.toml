@@ -1,0 +1,65 @@
+[build-system]
+requires = ["setuptools>=69.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "yolkmcp-studio"
+version = "4.1.0"
+description = "CGI, media, ComfyUI, cloud video, vision, and document packs for YolkMCP"
+license = "LicenseRef-Elastic-2.0"
+license-files = ["LICENSE"]
+requires-python = ">=3.11"
+dependencies = [
+    "yolkmcp>=4.1.0",
+]
+
+[project.optional-dependencies]
+media2d = [
+    "pillow>=12.0",
+    "numpy>=2.0",
+    "opencv-python>=5.0",
+]
+comfyui = [
+    "yolkmcp-studio[media2d]",
+]
+cloud = [
+    "pillow>=12.0",
+]
+video = [
+    "opencv-python>=5.0",
+    "numpy>=2.0",
+    "pillow>=12.0",
+]
+vision = [
+    "opencv-python>=5.0",
+    "numpy>=2.0",
+    "pillow>=12.0",
+    "mediapipe>=1.1.0",
+]
+docs = [
+    "pillow>=12.0",
+    "xhtml2pdf>=0.2",
+    "pypdfium2>=4.30",
+]
+all = [
+    "yolkmcp-studio[media2d,comfyui,cloud,video,vision,docs]",
+]
+dev = [
+    "pytest>=8.0",
+    "tiktoken>=0.7",
+]
+
+[project.entry-points."yolkmcp.packs"]
+media2d = "yolkmcp_studio.pack_specs:MEDIA2D_PACK"
+comfyui = "yolkmcp_studio.pack_specs:COMFYUI_PACK"
+cloud = "yolkmcp_studio.pack_specs:CLOUD_PACK"
+video = "yolkmcp_studio.pack_specs:VIDEO_PACK"
+vision = "yolkmcp_studio.pack_specs:VISION_PACK"
+docs = "yolkmcp_studio.pack_specs:DOCS_PACK"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["yolkmcp_studio*"]
+
+[tool.setuptools.package-data]
+"yolkmcp_studio.data" = ["templates/*", "templates/scaffolds/*", "workflows/*.json"]

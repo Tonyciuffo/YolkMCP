@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "YolkMCP": {
+      "command": "yolkmcp",
+      "args": ["serve", "--strict", "--packs", "all"]
+    }
+  }
+}

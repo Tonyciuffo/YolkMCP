@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>{{title}}</title>
+    <style>
+        @page {
+            size: 297mm 210mm landscape;
+            margin: 8mm;
+        }
+
+        body {
+            font-family: Helvetica, Arial, sans-serif;
+            font-size: 8pt;
+            color: #1a1a1a;
+            margin: 0;
+            padding: 0;
+        }
+
+        /* Header */
+        .header {
+            text-align: center;
+            font-family: Georgia, "DejaVu Serif", serif;
+            font-size: 14pt;
+            color: #000;
+            margin-bottom: 3mm;
+            text-transform: uppercase;
+        }
+
+        /* Grid */
+        .grid-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .grid-table td {
+            vertical-align: top;
+            padding: 2mm;
+            width: 33.33%;
+        }
+
+        /* Vignette Cell */
+        .vignette {
+            border: 1px solid #000;
+        }
+
+        .scene-number {
+            font-weight: bold;
+            font-size: 8pt;
+            text-align: left;
+            padding: 1.5mm 2mm 1mm 2mm;
+            border-bottom: 1px solid #000;
+        }
+
+        .seed-tag {
+            float: right;
+            font-weight: normal;
+            font-size: 7pt;
+            color: #555;
+        }
+
+        .vignette-img {
+            text-align: center;
+            padding: 0;
+        }
+
+        .vignette-img img {
+            display: block;
+            margin: 0 auto;
+            max-width: 100%;
+            max-height: 127px;
+            object-fit: contain;
+        }
+
+        .vignette-info {
+            padding: 1mm 2mm;
+            font-size: 7pt;
+            line-height: 1.2;
+        }
+
+        .scene-meta {
+            font-size: 5.5pt;
+            color: #444;
+            margin-bottom: 0.4mm;
+        }
+
+        .scene-desc {
+            font-size: 5.5pt;
+            color: #333;
+            margin-top: 0.6mm;
+        }
+
+        .scene-dialogue {
+            font-size: 5.5pt;
+            font-style: italic;
+            color: #555;
+            margin-top: 0.4mm;
+        }
+
+        .field-label {
+            font-weight: bold;
+        }
+
+        /* Footer */
+        .footer {
+            text-align: center;
+            font-size: 7pt;
+            color: #666;
+            margin-top: 2mm;
+            border-top: 1px solid #ccc;
+            padding-top: 1.5mm;
+        }
+
+        /* Spacer */
+        .spacer {
+            height: 3mm;
+        }
+
+        /* Page break for multi-page storyboards */
+        .page-break {
+            page-break-before: always;
+            margin-top: 8mm;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        {{title}}
+    </div>
+
+    <!-- ROW 1 -->
+    <table class="grid-table">
+        <tr>
+            <td>
+                <div class="vignette">
+                    <div class="scene-number">Scene {{scene_num_1}}<span class="seed-tag">Seed: {{seed_1}}</span></div>
+                    <div class="vignette-img"><img src="{{img_1}}" width="226" height="127" /></div>
+                    <div class="vignette-info">
+                        <div class="scene-meta"><span class="field-label">Subjects:</span> {{subjects_1}}</div>
+                        <div class="scene-meta"><span class="field-label">Location:</span> {{location_1}}</div>
+                        <div class="scene-meta"><span class="field-label">Camera:</span> {{camera_1}}</div>{{props_row_1}}
+                        <div class="scene-desc">{{desc_1}}</div>
+                        <div class="scene-dialogue">{{dialogue_1}}</div>
+                    </div>
+                </div>
+            </td>
+            <td>
+                <div class="vignette">
+                    <div class="scene-number">Scene {{scene_num_2}}<span class="seed-tag">Seed: {{seed_2}}</span></div>
+                    <div class="vignette-img"><img src="{{img_2}}" width="226" height="127" /></div>
+                    <div class="vignette-info">
+                        <div class="scene-meta"><span class="field-label">Subjects:</span> {{subjects_2}}</div>
+                        <div class="scene-meta"><span class="field-label">Location:</span> {{location_2}}</div>
+                        <div class="scene-meta"><span class="field-label">Camera:</span> {{camera_2}}</div>{{props_row_2}}
+                        <div class="scene-desc">{{desc_2}}</div>
+                        <div class="scene-dialogue">{{dialogue_2}}</div>
+                    </div>
+                </div>
+            </td>
+            <td>
+                <div class="vignette">
+                    <div class="scene-number">Scene {{scene_num_3}}<span class="seed-tag">Seed: {{seed_3}}</span></div>
+                    <div class="vignette-img"><img src="{{img_3}}" width="226" height="127" /></div>
+                    <div class="vignette-info">
+                        <div class="scene-meta"><span class="field-label">Subjects:</span> {{subjects_3}}</div>
+                        <div class="scene-meta"><span class="field-label">Location:</span> {{location_3}}</div>
+                        <div class="scene-meta"><span class="field-label">Camera:</span> {{camera_3}}</div>{{props_row_3}}
+                        <div class="scene-desc">{{desc_3}}</div>
+                        <div class="scene-dialogue">{{dialogue_3}}</div>
+                    </div>
+                </div>
+            </td>
+        </tr>
+    </table>
+
+    <div class="spacer"></div>
+
+    <!-- ROW 2 -->
+    <table class="grid-table">
+        <tr>
+            <td>
+                <div class="vignette">
+                    <div class="scene-number">Scene {{scene_num_4}}<span class="seed-tag">Seed: {{seed_4}}</span></div>
+                    <div class="vignette-img"><img src="{{img_4}}" width="226" height="127" /></div>
+                    <div class="vignette-info">
+                        <div class="scene-meta"><span class="field-label">Subjects:</span> {{subjects_4}}</div>
+                        <div class="scene-meta"><span class="field-label">Location:</span> {{location_4}}</div>
+                        <div class="scene-meta"><span class="field-label">Camera:</span> {{camera_4}}</div>{{props_row_4}}
+                        <div class="scene-desc">{{desc_4}}</div>
+                        <div class="scene-dialogue">{{dialogue_4}}</div>
+                    </div>
+                </div>
+            </td>
+            <td>
+                <div class="vignette">
+                    <div class="scene-number">Scene {{scene_num_5}}<span class="seed-tag">Seed: {{seed_5}}</span></div>
+                    <div class="vignette-img"><img src="{{img_5}}" width="226" height="127" /></div>
+                    <div class="vignette-info">
+                        <div class="scene-meta"><span class="field-label">Subjects:</span> {{subjects_5}}</div>
+                        <div class="scene-meta"><span class="field-label">Location:</span> {{location_5}}</div>
+                        <div class="scene-meta"><span class="field-label">Camera:</span> {{camera_5}}</div>{{props_row_5}}
+                        <div class="scene-desc">{{desc_5}}</div>
+                        <div class="scene-dialogue">{{dialogue_5}}</div>
+                    </div>
+                </div>
+            </td>
+            <td>
+                <div class="vignette">
+                    <div class="scene-number">Scene {{scene_num_6}}<span class="seed-tag">Seed: {{seed_6}}</span></div>
+                    <div class="vignette-img"><img src="{{img_6}}" width="226" height="127" /></div>
+                    <div class="vignette-info">
+                        <div class="scene-meta"><span class="field-label">Subjects:</span> {{subjects_6}}</div>
+                        <div class="scene-meta"><span class="field-label">Location:</span> {{location_6}}</div>
+                        <div class="scene-meta"><span class="field-label">Camera:</span> {{camera_6}}</div>{{props_row_6}}
+                        <div class="scene-desc">{{desc_6}}</div>
+                        <div class="scene-dialogue">{{dialogue_6}}</div>
+                    </div>
+                </div>
+            </td>
+        </tr>
+    </table>
+
+    <div class="footer">
+        {{project}} — {{genre}} — {{total}} scenes — Page {{page}} of {{total_pages}}
+    </div>
+
+</body>
+</html>

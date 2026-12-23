@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Ettore e Achille — Davanti alle Mura</title>
+    <style>
+        @page {
+            size: 297mm 210mm landscape;
+            margin: 8mm;
+        }
+
+        body {
+            font-family: Helvetica, Arial, sans-serif;
+            font-size: 8pt;
+            color: #1a1a1a;
+            margin: 0;
+            padding: 0;
+        }
+
+        /* Header */
+        .header {
+            text-align: center;
+            font-family: Georgia, "DejaVu Serif", serif;
+            font-size: 14pt;
+            color: #000;
+            margin-bottom: 3mm;
+            text-transform: uppercase;
+        }
+
+        /* Grid */
+        .grid-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .grid-table td {
+            vertical-align: top;
+            padding: 2mm;
+            width: 33.33%;
+        }
+
+        /* Vignette Cell */
+        .vignette {
+            border: 1px solid #000;
+        }
+
+        .scene-number {
+            font-weight: bold;
+            font-size: 8pt;
+            text-align: left;
+            padding: 1.5mm 2mm 1mm 2mm;
+            border-bottom: 1px solid #000;
+        }
+
+        .seed-tag {
+            float: right;
+            font-weight: normal;
+            font-size: 7pt;
+            color: #555;
+        }
+
+        .vignette-img {
+            text-align: center;
+            padding: 0;
+        }
+
+        .vignette-img img {
+            display: block;
+            margin: 0 auto;
+            max-width: 100%;
+            max-height: 127px;
+            object-fit: contain;
+        }
+
+        .vignette-info {
+            padding: 1mm 2mm;
+            font-size: 7pt;
+            line-height: 1.2;
+        }
+
+        .scene-meta {
+            font-size: 5.5pt;
+            color: #444;
+            margin-bottom: 0.4mm;
+        }
+
+        .scene-desc {
+            font-size: 5.5pt;
+            color: #333;
+            margin-top: 0.6mm;
+        }
+
+        .scene-dialogue {
+            font-size: 5.5pt;
+            font-style: italic;
+            color: #555;
+            margin-top: 0.4mm;
+        }
+
+        .field-label {
+            font-weight: bold;
+        }
+
+        /* Footer */
+        .footer {
+            text-align: center;
+            font-size: 7pt;
+            color: #666;
+            margin-top: 2mm;
+            border-top: 1px solid #ccc;
+            padding-top: 1.5mm;
+        }
+
+        /* Spacer */
+        .spacer {
+            height: 3mm;
+        }
+
+        /* Page break for multi-page storyboards */
+        .page-break {
+            page-break-before: always;
+            margin-top: 8mm;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        Ettore e Achille — Davanti alle Mura
+    </div>
+
+    <!-- ROW 1 -->
+    <table class="grid-table">
+        <tr>
+            <td>
+                <div class="vignette">
+                    <div class="scene-number">Scene 1<span class="seed-tag">Seed: 54</span></div>
+                    <div class="vignette-img"><img src="wip/sb_duello_troia_test_scene_1.png" width="226" height="127" /></div>
+                    <div class="vignette-info">
+                        <div class="scene-meta"><span class="field-label">Subjects:</span> Ettore, Achille</div>
+                        <div class="scene-meta"><span class="field-label">Location:</span> Dusty plain before the Scaean Gate, walls of Troy</div>
+                        <div class="scene-meta"><span class="field-label">Camera:</span> Wide establishing, low horizon</div>
+                        <div class="scene-desc">The two champions face each other across the empty ground, walls looming, dawn haze, spears lowered</div>
+                        <div class="scene-dialogue">—</div>
+                    </div>
+                </div>
+            </td>
+            <td>
+                <div class="vignette">
+                    <div class="scene-number">Scene 2<span class="seed-tag">Seed: 54</span></div>
+                    <div class="vignette-img"><img src="wip/sb_duello_troia_test_scene_2.png" width="226" height="127" /></div>
+                    <div class="vignette-info">
+                        <div class="scene-meta"><span class="field-label">Subjects:</span> Ettore, Achille</div>
+                        <div class="scene-meta"><span class="field-label">Location:</span> Mid-ground before the gate</div>
+                        <div class="scene-meta"><span class="field-label">Camera:</span> Medium tracking, side angle</div>
+                        <div class="scene-desc">Charge — both break into a run, dust plumes at heels, spears levelled, closing distance</div>
+                        <div class="scene-dialogue">—</div>
+                    </div>
+                </div>
+            </td>
+            <td>
+                <div class="vignette">
+                    <div class="scene-number">Scene 3<span class="seed-tag">Seed: 54</span></div>
+                    <div class="vignette-img"><img src="wip/sb_duello_troia_test_scene_3.png" width="226" height="127" /></div>
+                    <div class="vignette-info">
+                        <div class="scene-meta"><span class="field-label">Subjects:</span> Ettore, Achille</div>
+                        <div class="scene-meta"><span class="field-label">Location:</span> Point of impact, center of the plain</div>
+                        <div class="scene-meta"><span class="field-label">Camera:</span> Close-up dynamic clash</div>
+                        <div class="scene-desc">Spears shatter against shields — wood splinters and sparks, faces taut with effort, gritted teeth</div>
+                        <div class="scene-dialogue">—</div>
+                    </div>
+                </div>
+            </td>
+        </tr>
+    </table>
+
+    <div class="spacer"></div>
+
+    <!-- ROW 2 -->
+    <table class="grid-table">
+        <tr>
+            <td>
+                <div class="vignette">
+                    <div class="scene-number">Scene 4<span class="seed-tag">Seed: 54</span></div>
+                    <div class="vignette-img"><img src="wip/sb_duello_troia_test_scene_4.png" width="226" height="127" /></div>
+                    <div class="vignette-info">
+                        <div class="scene-meta"><span class="field-label">Subjects:</span> Ettore (falling), Achille (advancing)</div>
+                        <div class="scene-meta"><span class="field-label">Location:</span> Dusty ground beside the pale limestone rock</div>
+                        <div class="scene-meta"><span class="field-label">Camera:</span> Low angle, Dutch tilt</div>
+                        <div class="scene-desc">Ettore's sandal catches on the loose rock — he stumbles and falls to one knee, shield dropped, Achilles closing in</div>
+                        <div class="scene-dialogue">"Rialzati! La gloria della mia vendetta non sarà rubata da una pietra!"</div>
+                    </div>
+                </div>
+            </td>
+            <td>
+                <div class="vignette">
+                    <div class="scene-number">Scene 5<span class="seed-tag">Seed: 54</span></div>
+                    <div class="vignette-img"><img src="wip/sb_duello_troia_test_scene_5.png" width="226" height="127" /></div>
+                    <div class="vignette-info">
+                        <div class="scene-meta"><span class="field-label">Subjects:</span> Achille (standing over), Ettore (on knees)</div>
+                        <div class="scene-meta"><span class="field-label">Location:</span> Same spot, rock between them</div>
+                        <div class="scene-meta"><span class="field-label">Camera:</span> Low hero shot looking up at Achille</div>
+                        <div class="scene-desc">Achille stands over the fallen Hector, spear tip at his throat, face cold and certain, dawn light rimming his helmet</div>
+                        <div class="scene-dialogue">—</div>
+                    </div>
+                </div>
+            </td>
+            <td>
+                <div class="vignette">
+                    <div class="scene-number">Scene 6<span class="seed-tag">Seed: 54</span></div>
+                    <div class="vignette-img"><img src="wip/sb_duello_troia_test_scene_6.png" width="226" height="127" /></div>
+                    <div class="vignette-info">
+                        <div class="scene-meta"><span class="field-label">Subjects:</span> The rock, fallen shield, spear shaft</div>
+                        <div class="scene-meta"><span class="field-label">Location:</span> Empty ground, walls of Troy in deep background</div>
+                        <div class="scene-meta"><span class="field-label">Camera:</span> Still life close, shallow focus</div>
+                        <div class="scene-desc">Aftermath silence — only the pale rock, a dented shield and broken spear in the dust, banners motionless on the walls</div>
+                        <div class="scene-dialogue">—</div>
+                    </div>
+                </div>
+            </td>
+        </tr>
+    </table>
+
+    <div class="footer">
+        YolkMCP pipeline test — Epic mythological drama — hyper-realistic illustration — 6 scenes — Page 1 of 1
+    </div>
+
+</body>
+</html>

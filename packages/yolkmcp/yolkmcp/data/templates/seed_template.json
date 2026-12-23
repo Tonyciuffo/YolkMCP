@@ -1,0 +1,23 @@
+{
+  "file": "",
+  "tool": "",
+  "engine": "",
+  "seed": -1,
+  "resolution": "",
+  "prediction_id": "",
+  "cost": 0.0,
+  "width": 0,
+  "height": 0,
+  "frames": 0,
+  "fps": 0.0,
+  "workflow": {},
+  "references": [],
+  "params": {},
+  "lineage": {},
+  "bulk": {
+    "prompt": "",
+    "boxes": {},
+    "pose": {},
+    "biometrics": {}
+  }
+}

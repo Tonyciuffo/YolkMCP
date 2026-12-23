@@ -1,0 +1,47 @@
+# Virtual Env & IDE
+.venv/
+.vs/
+.vscode/
+.cache/
+__pycache__/
+.pytest_cache/
+*.py[cod]
+*$py.class
+*.so
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+build/
+dist/
+*.egg-info/
+
+# Secrets
+.env
+.env.*
+
+# OS Garbage
+.DS_Store
+Thumbs.db
+
+# Database
+GEMINI.md
+
+# Logs
+logs/
+
+# Backups & Legacy
+_backup*/
+_bakup*/
+*.bak
+workflows/_drafts/
+
+# Temp and test files
+tmp/
+test*/
+_test*/
+!tests/
+*.tmp
+session_summary.md
+wip/
+

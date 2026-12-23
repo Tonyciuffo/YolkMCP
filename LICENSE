@@ -1,0 +1,19 @@
+YolkMCP Monorepo — Dual Licensing Overview
+==========================================
+
+This monorepo contains two separately packaged Python distributions, each
+governed by its own license:
+
+1. `packages/yolkmcp/` (`yolkmcp` — Core MCP Framework)
+   License: Apache License 2.0
+   Full text: packages/yolkmcp/LICENSE
+   Notice:    packages/yolkmcp/NOTICE
+
+2. `packages/yolkmcp-studio/` (`yolkmcp-studio` — CGI/Media Tool Packs, Workflows & Templates)
+   License: Elastic License 2.0 (source-available)
+   Full text: packages/yolkmcp-studio/LICENSE
+
+Third-party dependency attributions and external AI model weight notes live in
+THIRD_PARTY_NOTICES.md.
+
+Copyright (c) 2026 YolkMCP / dayolk.com. All rights reserved regarding trademarks.

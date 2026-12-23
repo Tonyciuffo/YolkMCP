@@ -1,0 +1,372 @@
+{
+  "177": {
+    "inputs": {
+      "unet_name": "flux3-image-klein-base-nvfp4.safetensors",
+      "weight_dtype": "default"
+    },
+    "class_type": "UNETLoader",
+    "_meta": {
+      "title": "Load Diffusion Model"
+    }
+  },
+  "178": {
+    "inputs": {
+      "text": [
+        "229",
+        0
+      ],
+      "clip": [
+        "180",
+        0
+      ]
+    },
+    "class_type": "CLIPTextEncode",
+    "_meta": {
+      "title": "Positive Prompt"
+    }
+  },
+  "179": {
+    "inputs": {
+      "text": "",
+      "clip": [
+        "180",
+        0
+      ]
+    },
+    "class_type": "CLIPTextEncode",
+    "_meta": {
+      "title": "Negative Prompt (unused at cfg 1)"
+    }
+  },
+  "180": {
+    "inputs": {
+      "clip_name": "qwen3vl_4b_int8_convrot.safetensors",
+      "type": "flux3",
+      "device": "default"
+    },
+    "class_type": "CLIPLoader",
+    "_meta": {
+      "title": "Text encoder"
+    }
+  },
+  "181": {
+    "inputs": {
+      "resolution": "resize",
+      "resolution.megapixels": 0.5,
+      "positive": [
+        "178",
+        0
+      ],
+      "negative": [
+        "179",
+        0
+      ],
+      "vae": [
+        "182",
+        0
+      ],
+      "images.image0": [
+        "226",
+        0
+      ]
+    },
+    "class_type": "ReferenceMultiLatent",
+    "_meta": {
+      "title": "Reference images (each resized to 1 MP)"
+    }
+  },
+  "182": {
+    "inputs": {
+      "vae_name": "flux2-vae.safetensors"
+    },
+    "class_type": "VAELoader",
+    "_meta": {
+      "title": "Load VAE"
+    }
+  },
+  "183": {
+    "inputs": {
+      "amount": 1,
+      "samples": [
+        "187",
+        0
+      ]
+    },
+    "class_type": "RepeatLatentBatch",
+    "_meta": {
+      "title": "Batch"
+    }
+  },
+  "185": {
+    "inputs": {
+      "expression": "(0.00016927 * (a * b / 256) + 0.45666666) if (a * b / 256) > 4300 else ((0.0000873809524 + 0.0000818890476 * (c - 10) / 190) * (a * b / 256) + 1.89833333 - 1.44166667 * (c - 10) / 190)",
+      "values.a": [
+        "218",
+        0
+      ],
+      "values.b": [
+        "219",
+        0
+      ],
+      "values.c": [
+        "192",
+        0
+      ]
+    },
+    "class_type": "ComfyMathExpression",
+    "_meta": {
+      "title": "mu = ln(alpha)"
+    }
+  },
+  "186": {
+    "inputs": {
+      "max_shift": [
+        "185",
+        0
+      ],
+      "base_shift": [
+        "185",
+        0
+      ],
+      "width": [
+        "218",
+        0
+      ],
+      "height": [
+        "219",
+        0
+      ],
+      "model": [
+        "225",
+        0
+      ]
+    },
+    "class_type": "ModelSamplingFlux",
+    "_meta": {
+      "title": "Timestep shift (from alpha)"
+    }
+  },
+  "187": {
+    "inputs": {
+      "width": [
+        "218",
+        0
+      ],
+      "height": [
+        "219",
+        0
+      ],
+      "batch_size": 1
+    },
+    "class_type": "EmptyFlux2LatentImage",
+    "_meta": {
+      "title": "Output size"
+    }
+  },
+  "188": {
+    "inputs": {
+      "seed": [
+        "193",
+        0
+      ],
+      "steps": [
+        "192",
+        0
+      ],
+      "cfg": [
+        "195",
+        0
+      ],
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "denoise": 1,
+      "model": [
+        "186",
+        0
+      ],
+      "positive": [
+        "206",
+        0
+      ],
+      "negative": [
+        "207",
+        0
+      ],
+      "latent_image": [
+        "183",
+        0
+      ]
+    },
+    "class_type": "KSampler",
+    "_meta": {
+      "title": "KSampler (16 steps, cfg 1)"
+    }
+  },
+  "189": {
+    "inputs": {
+      "samples": [
+        "188",
+        0
+      ],
+      "vae": [
+        "182",
+        0
+      ]
+    },
+    "class_type": "VAEDecode",
+    "_meta": {
+      "title": "VAE Decode"
+    }
+  },
+  "192": {
+    "inputs": {
+      "value": 16
+    },
+    "class_type": "PrimitiveInt",
+    "_meta": {
+      "title": "Steps"
+    }
+  },
+  "193": {
+    "inputs": {
+      "value": 123456
+    },
+    "class_type": "PrimitiveInt",
+    "_meta": {
+      "title": "Seed"
+    }
+  },
+  "195": {
+    "inputs": {
+      "value": 1
+    },
+    "class_type": "PrimitiveFloat",
+    "_meta": {
+      "title": "CFG"
+    }
+  },
+  "206": {
+    "inputs": {
+      "switch": [
+        "209",
+        0
+      ],
+      "on_false": [
+        "178",
+        0
+      ],
+      "on_true": [
+        "181",
+        0
+      ]
+    },
+    "class_type": "ComfySwitchNode",
+    "_meta": {
+      "title": "positive_Reference_images_switch"
+    }
+  },
+  "207": {
+    "inputs": {
+      "switch": [
+        "209",
+        0
+      ],
+      "on_false": [
+        "179",
+        0
+      ],
+      "on_true": [
+        "181",
+        1
+      ]
+    },
+    "class_type": "ComfySwitchNode",
+    "_meta": {
+      "title": "negative_Reference_images_switch"
+    }
+  },
+  "209": {
+    "inputs": {
+      "value": true
+    },
+    "class_type": "PrimitiveBoolean",
+    "_meta": {
+      "title": "r2i"
+    }
+  },
+  "218": {
+    "inputs": {
+      "value": 1024
+    },
+    "class_type": "PrimitiveInt",
+    "_meta": {
+      "title": "Width"
+    }
+  },
+  "219": {
+    "inputs": {
+      "value": 1024
+    },
+    "class_type": "PrimitiveInt",
+    "_meta": {
+      "title": "Height"
+    }
+  },
+  "224": {
+    "inputs": {
+      "unet_name": "flux3_image_klein_sd_Q4_K_M.gguf"
+    },
+    "class_type": "UnetLoaderGGUF",
+    "_meta": {
+      "title": "Unet Loader (GGUF)"
+    }
+  },
+  "225": {
+    "inputs": {
+      "switch": false,
+      "on_false": [
+        "177",
+        0
+      ],
+      "on_true": [
+        "224",
+        0
+      ]
+    },
+    "class_type": "ComfySwitchNode",
+    "_meta": {
+      "title": "Distilled"
+    }
+  },
+  "226": {
+    "inputs": {
+      "image": ""
+    },
+    "class_type": "LoadImage",
+    "_meta": {
+      "title": "Load Image"
+    }
+  },
+  "227": {
+    "inputs": {
+      "filename_prefix": "ComfyUI",
+      "images": [
+        "189",
+        0
+      ]
+    },
+    "class_type": "SaveImage",
+    "_meta": {
+      "title": "Save Image"
+    }
+  },
+  "229": {
+    "inputs": {
+      "value": ""
+    },
+    "class_type": "PrimitiveStringMultiline",
+    "_meta": {
+      "title": "Prompt"
+    }
+  }
+}

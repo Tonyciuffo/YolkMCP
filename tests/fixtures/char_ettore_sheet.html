@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Ettore</title>
+    <style>
+        @page {
+            size: 297mm 210mm landscape;
+            margin: 6mm;
+        }
+
+        body {
+            font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+            font-size: 8pt;
+            color: #1a1a1a;
+            margin: 0;
+            padding: 0;
+            background-color: #ffffff;
+        }
+
+        /* Typography */
+        .title-container {
+            text-align: center;
+            font-family: Georgia, "DejaVu Serif", serif;
+            font-size: 16pt;
+            color: #2c3e50;
+            margin-bottom: 6px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            border-bottom: 1px solid #2c3e50;
+            padding-bottom: 4px;
+        }
+
+        .section-title {
+            font-weight: bold;
+            font-size: 6.8pt;
+            color: #2c3e50;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-top: 6px;
+            margin-bottom: 2px;
+            border-bottom: 1px solid #ccc;
+            padding-bottom: 2px;
+        }
+
+        /* Main Grid */
+        .main-grid {
+            border-collapse: collapse;
+            width: 285mm;
+            table-layout: fixed;
+        }
+
+        .main-grid td {
+            vertical-align: top;
+            padding: 0;
+        }
+
+        /* Text Columns */
+        .text-cell {
+            background-color: #fdfdfd;
+            border: 1px solid #e0e0e0;
+            padding: 2mm;
+            height: 92mm;
+        }
+
+        /* Data Rows - flat divs, no tables */
+        .data-row {
+            width: 64mm;
+            font-size: 6.5pt;
+            padding: 1px 0;
+            border-bottom: 1px dotted #e0e0e0;
+        }
+
+        .data-row:last-child {
+            border-bottom: none;
+        }
+
+        .field-label {
+            font-weight: bold;
+            color: #555;
+            display: inline;
+        }
+
+        .field-value {
+            color: #111;
+            display: inline;
+        }
+
+        /* Image Containers */
+        .img-wrapper {
+            width: 66mm;
+            table-layout: fixed;
+            border: 1px solid #e0e0e0;
+            background-color: #ffffff;
+        }
+
+        .img-cell {
+            text-align: center;
+            vertical-align: middle;
+            padding: 2px;
+            background-color: #f5f5f5;
+        }
+
+        /* xhtml2pdf ignores max-height on an <img>: it does not clamp the image, it grows
+           the containing cell instead, so the cap silently does nothing. It does honour
+           height, and width:auto keeps the source aspect. object-fit is ignored too - hence
+           no point declaring it. */
+        .fixed-img {
+            height: 68mm;
+            width: auto;
+            display: block;
+            margin: 0 auto;
+        }
+
+        .prompt-text {
+            width: 66mm;
+            font-size: 5.6pt;
+            line-height: 1.15;
+            color: #666;
+            text-align: center;
+            padding: 3px;
+            background-color: #f9f9f9;
+            border-top: 1px solid #e0e0e0;
+        }
+
+        .spacer-row td {
+            height: 2px;
+            padding: 0;
+        }
+
+        .palette-table {
+            width: 100%;
+            margin-top: 3px;
+        }
+
+        .palette-swatch {
+            height: 7mm;
+            border: 1px solid #ccc;
+            padding: 0;
+            font-size: 6pt;
+            line-height: 7mm;
+        }
+
+        .palette-hex {
+            font-size: 5.5pt;
+            color: #555;
+            text-align: center;
+            padding-top: 2px;
+            font-family: 'Courier New', monospace;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="title-container">
+        Ettore
+    </div>
+
+    <!-- MAIN TABLE -->
+    <table class="main-grid">
+
+        <!-- === TOP ROW === -->
+        <tr>
+            <!-- Left Text Column -->
+            <td width="71mm" class="text-cell">
+                <div class="section-title">Anagraphic</div><div class="data-row"><span class="field-label">Name:</span> <span class="field-value">Ettore</span></div><div class="data-row"><span class="field-label">Surname / Nickname:</span> <span class="field-value">Trojan Prince, Breaker of Horses</span></div><div class="data-row"><span class="field-label">Role / Archetype:</span> <span class="field-value">Trojan Champion, Defender of Troy</span></div><div class="section-title">Overall Impression</div><div class="data-row"><span class="field-label">Age:</span> <span class="field-value">Prime (appears early 30s)</span></div><div class="data-row"><span class="field-label">Ethnicity:</span> <span class="field-value">Anatolian / Trojan</span></div><div class="data-row"><span class="field-label">Skin Complexion:</span> <span class="field-value">Olive, weathered by sun and wind</span></div><div class="data-row"><span class="field-label">Body type / Silhouette:</span> <span class="field-value">Tall, powerfully built, broader than Achilles — heroic classical proportions</span></div><div class="data-row"><span class="field-label">Attitude:</span> <span class="field-value">Noble, weary but resolved, burden of duty — defender of his city</span></div><div class="data-row"><span class="field-label">Color Palette / Style:</span> <span class="field-value">Bronze, deep blue, cream — Trojan warrior aesthetic</span></div><div class="section-title">Accessories & Props</div><div class="data-row"><span class="field-label">Wearables:</span> <span class="field-value">Bronze torc, arm rings, cloak brooch</span></div><div class="data-row"><span class="field-label">Props:</span> <span class="field-value">Long thrusting spear, figure-eight shield with bull emblem, sword</span></div>
+            </td>
+
+            <!-- Mid Left Image (Expressive Close-Up) -->
+            <td width="71mm">
+                <table class="img-wrapper">
+                    <tr><td class="img-cell"><img src="wip/char_ettore_face_expressive.png" class="fixed-img" /></td></tr>
+                    <tr><td class="prompt-text">hyper-realistic portrait, bronze age trojan prince hector, dark hair with gray temples, stoic weary eyes, fine lines, bronze attic helmet pushed back, dramatic dawn lighting, heroic classical proportions, 8k detail — Seed: 7878</td></tr>
+                </table>
+            </td>
+
+            <!-- Mid Right Image (Hero Pose) -->
+            <td width="71mm">
+                <table class="img-wrapper">
+                    <tr><td class="img-cell"><img src="wip/char_ettore_hero_pose.png" class="fixed-img" /></td></tr>
+                    <tr><td class="prompt-text">hyper-realistic full figure hero stance, hector trojan champion, bronze scale cuirass, blue pteruges, bronze greaves with lion knees, long spear, figure-eight shield with bull emblem, dawn battlefield lighting, 768x1280, 8k detail — Seed: 7878</td></tr>
+                </table>
+            </td>
+
+            <!-- Right Text Column -->
+            <td width="71mm" class="text-cell">
+                <div class="section-title">Face</div><div class="data-row"><span class="field-label">Shape:</span> <span class="field-value">Square jaw, high cheekbones, noble features marked by care</span></div><div class="data-row"><span class="field-label">Features:</span> <span class="field-value">Dark eyes with heavy lids, straight nose, full lips often serious</span></div><div class="data-row"><span class="field-label">Distinctive Marks:</span> <span class="field-value">Fine lines at eyes and mouth, battle-worn skin</span></div><div class="data-row"><span class="field-label">Base Expression:</span> <span class="field-value">Stoic determination, quiet sorrow beneath resolve</span></div><div class="section-title">Hair</div><div class="data-row"><span class="field-label">Color:</span> <span class="field-value">Dark brown with hints of gray at temples</span></div><div class="data-row"><span class="field-label">Length:</span> <span class="field-value">Medium, loose around face</span></div><div class="data-row"><span class="field-label">Style:</span> <span class="field-value">Unadorned, practical for helmet wear</span></div><div class="data-row"><span class="field-label">Distinctive Detail:</span> <span class="field-value">Slight wave, temples graying — weight of leadership</span></div><div class="section-title">Outfit</div><div class="data-row"><span class="field-label">General Style:</span> <span class="field-value">Late Bronze Age Anatolian/Trojan panoply</span></div><div class="data-row"><span class="field-label">Head:</span> <span class="field-value">Bronze Attic helmet with transverse crest, pushed back</span></div><div class="data-row"><span class="field-label">Torso:</span> <span class="field-value">Bronze scale cuirass over linen, blue leather pteruges</span></div><div class="data-row"><span class="field-label">Legs:</span> <span class="field-value">Bronze greaves with lion-head knee guards, blue wool chitoniskos</span></div><div class="data-row"><span class="field-label">Feet:</span> <span class="field-value">Leather boots with bronze reinforcement</span></div>
+                
+            </td>
+        </tr>
+
+        <tr class="spacer-row"><td colspan="4"></td></tr>
+
+        <!-- === BOTTOM ROW === -->
+        <tr>
+            <!-- Bot 1 (Face 3/4 Left (45°)) -->
+            <td width="71mm">
+                <table class="img-wrapper">
+                    <tr><td class="img-cell"><img src="wip/char_ettore_face_front_l.png" class="fixed-img" /></td></tr>
+                    <tr><td class="prompt-text">hyper-realistic studio portrait, hector face 3/4 left 45 degrees, square jaw, noble burdened expression, graying temples, bronze armor at shoulders, neutral grey studio backdrop, camera-left key light, 8k detail — Seed: 7878</td></tr>
+                </table>
+            </td>
+
+            <!-- Bot 2 (Outfit & Gear Detail) -->
+            <td width="71mm">
+                <table class="img-wrapper">
+                    <tr><td class="img-cell"><img src="wip/char_ettore_gear_detail.png" class="fixed-img" /></td></tr>
+                    <tr><td class="prompt-text">hyper-realistic macro detail, Trojan bronze scale cuirass over woven linen, blue leather pteruges, lion-head bronze knee guard and cloak brooch, crisp texture, soft studio light, 8k detail — Seed: 7878</td></tr>
+                </table>
+            </td>
+
+            <!-- Bot 3 (Body 3/4 Left (45°)) -->
+            <td width="71mm">
+                <table class="img-wrapper">
+                    <tr><td class="img-cell"><img src="wip/char_ettore_body_front_l.png" class="fixed-img" /></td></tr>
+                    <tr><td class="prompt-text">hyper-realistic full figure standing 3/4 left 45 degrees, hector in bronze scale cuirass and blue pteruges, relaxed standing stance, neutral grey studio backdrop, camera-left key light, 768x1280, 8k detail — Seed: 7878</td></tr>
+                </table>
+            </td>
+
+            <!-- Bot 4 (Body Rear 3/4 Right (225°)) -->
+            <td width="71mm">
+                <table class="img-wrapper">
+                    <tr><td class="img-cell"><img src="wip/char_ettore_body_rear_r.png" class="fixed-img" /></td></tr>
+                    <tr><td class="prompt-text">hyper-realistic full figure standing rear 3/4 right 225 degrees, back of bronze scale armor, dark wavy hair at nape, blue wool chitoniskos, leather boots, neutral grey studio backdrop, 768x1280, 8k detail — Seed: 7878</td></tr>
+                </table>
+            </td>
+        </tr>
+    </table>
+
+</body>
+</html>

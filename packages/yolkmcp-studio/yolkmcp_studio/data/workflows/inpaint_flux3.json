@@ -1,0 +1,486 @@
+{
+  "177": {
+    "inputs": {
+      "unet_name": "flux3-image-klein-base-nvfp4.safetensors",
+      "weight_dtype": "default"
+    },
+    "class_type": "UNETLoader",
+    "_meta": {
+      "title": "Load Diffusion Model"
+    }
+  },
+  "178": {
+    "inputs": {
+      "text": [
+        "229",
+        0
+      ],
+      "clip": [
+        "180",
+        0
+      ]
+    },
+    "class_type": "CLIPTextEncode",
+    "_meta": {
+      "title": "Positive Prompt"
+    }
+  },
+  "179": {
+    "inputs": {
+      "text": "",
+      "clip": [
+        "180",
+        0
+      ]
+    },
+    "class_type": "CLIPTextEncode",
+    "_meta": {
+      "title": "Negative Prompt (unused at cfg 1)"
+    }
+  },
+  "180": {
+    "inputs": {
+      "clip_name": "qwen3vl_4b_int8_convrot.safetensors",
+      "type": "flux3",
+      "device": "default"
+    },
+    "class_type": "CLIPLoader",
+    "_meta": {
+      "title": "Text encoder"
+    }
+  },
+  "181": {
+    "inputs": {
+      "resolution": "resize",
+      "resolution.megapixels": 1.0,
+      "positive": [
+        "178",
+        0
+      ],
+      "negative": [
+        "179",
+        0
+      ],
+      "vae": [
+        "182",
+        0
+      ],
+      "images.image0": [
+        "238",
+        0
+      ],
+      "images.image1": [
+        "226",
+        0
+      ]
+    },
+    "class_type": "ReferenceMultiLatent",
+    "_meta": {
+      "title": "Reference images (image0=masked base context, image1..N=optional refs)"
+    }
+  },
+  "182": {
+    "inputs": {
+      "vae_name": "flux2-vae.safetensors"
+    },
+    "class_type": "VAELoader",
+    "_meta": {
+      "title": "Load VAE"
+    }
+  },
+  "185": {
+    "inputs": {
+      "expression": "(0.00016927 * (a * b / 256) + 0.45666666) if (a * b / 256) > 4300 else ((0.0000873809524 + 0.0000818890476 * (c - 10) / 190) * (a * b / 256) + 1.89833333 - 1.44166667 * (c - 10) / 190)",
+      "values.a": [
+        "218",
+        0
+      ],
+      "values.b": [
+        "219",
+        0
+      ],
+      "values.c": [
+        "192",
+        0
+      ]
+    },
+    "class_type": "ComfyMathExpression",
+    "_meta": {
+      "title": "mu = ln(alpha)"
+    }
+  },
+  "186": {
+    "inputs": {
+      "max_shift": [
+        "185",
+        0
+      ],
+      "base_shift": [
+        "185",
+        0
+      ],
+      "width": [
+        "218",
+        0
+      ],
+      "height": [
+        "219",
+        0
+      ],
+      "model": [
+        "225",
+        0
+      ]
+    },
+    "class_type": "ModelSamplingFlux",
+    "_meta": {
+      "title": "Timestep shift (from alpha)"
+    }
+  },
+  "188": {
+    "inputs": {
+      "seed": [
+        "193",
+        0
+      ],
+      "steps": [
+        "192",
+        0
+      ],
+      "cfg": [
+        "195",
+        0
+      ],
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "denoise": 1.0,
+      "model": [
+        "235",
+        0
+      ],
+      "positive": [
+        "206",
+        0
+      ],
+      "negative": [
+        "207",
+        0
+      ],
+      "latent_image": [
+        "234",
+        0
+      ]
+    },
+    "class_type": "KSampler",
+    "_meta": {
+      "title": "KSampler (16 steps, cfg 1)"
+    }
+  },
+  "189": {
+    "inputs": {
+      "samples": [
+        "188",
+        0
+      ],
+      "vae": [
+        "182",
+        0
+      ]
+    },
+    "class_type": "VAEDecode",
+    "_meta": {
+      "title": "VAE Decode"
+    }
+  },
+  "192": {
+    "inputs": {
+      "value": 16
+    },
+    "class_type": "PrimitiveInt",
+    "_meta": {
+      "title": "Steps"
+    }
+  },
+  "193": {
+    "inputs": {
+      "value": 123456
+    },
+    "class_type": "PrimitiveInt",
+    "_meta": {
+      "title": "Seed"
+    }
+  },
+  "195": {
+    "inputs": {
+      "value": 1
+    },
+    "class_type": "PrimitiveFloat",
+    "_meta": {
+      "title": "CFG"
+    }
+  },
+  "206": {
+    "inputs": {
+      "switch": [
+        "209",
+        0
+      ],
+      "on_false": [
+        "178",
+        0
+      ],
+      "on_true": [
+        "181",
+        0
+      ]
+    },
+    "class_type": "ComfySwitchNode",
+    "_meta": {
+      "title": "positive_Reference_images_switch"
+    }
+  },
+  "207": {
+    "inputs": {
+      "switch": [
+        "209",
+        0
+      ],
+      "on_false": [
+        "179",
+        0
+      ],
+      "on_true": [
+        "181",
+        1
+      ]
+    },
+    "class_type": "ComfySwitchNode",
+    "_meta": {
+      "title": "negative_Reference_images_switch"
+    }
+  },
+  "209": {
+    "inputs": {
+      "value": true
+    },
+    "class_type": "PrimitiveBoolean",
+    "_meta": {
+      "title": "r2i"
+    }
+  },
+  "218": {
+    "inputs": {
+      "value": 1024
+    },
+    "class_type": "PrimitiveInt",
+    "_meta": {
+      "title": "Width"
+    }
+  },
+  "219": {
+    "inputs": {
+      "value": 1024
+    },
+    "class_type": "PrimitiveInt",
+    "_meta": {
+      "title": "Height"
+    }
+  },
+  "224": {
+    "inputs": {
+      "unet_name": "flux3_image_klein_sd_Q4_K_M.gguf"
+    },
+    "class_type": "UnetLoaderGGUF",
+    "_meta": {
+      "title": "Unet Loader (GGUF)"
+    }
+  },
+  "225": {
+    "inputs": {
+      "switch": true,
+      "on_false": [
+        "177",
+        0
+      ],
+      "on_true": [
+        "224",
+        0
+      ]
+    },
+    "class_type": "ComfySwitchNode",
+    "_meta": {
+      "title": "Distilled"
+    }
+  },
+  "226": {
+    "inputs": {
+      "image": ""
+    },
+    "class_type": "LoadImage",
+    "_meta": {
+      "title": "Load Reference Image"
+    }
+  },
+  "227": {
+    "inputs": {
+      "filename_prefix": "ComfyUI",
+      "images": [
+        "236",
+        0
+      ]
+    },
+    "class_type": "SaveImage",
+    "_meta": {
+      "title": "Save Image"
+    }
+  },
+  "229": {
+    "inputs": {
+      "value": ""
+    },
+    "class_type": "PrimitiveStringMultiline",
+    "_meta": {
+      "title": "Prompt"
+    }
+  },
+  "230": {
+    "inputs": {
+      "image": ""
+    },
+    "class_type": "LoadImage",
+    "_meta": {
+      "title": "Load Base Image"
+    }
+  },
+  "231": {
+    "inputs": {
+      "image": ""
+    },
+    "class_type": "LoadImage",
+    "_meta": {
+      "title": "Load Mask Image"
+    }
+  },
+  "232": {
+    "inputs": {
+      "pixels": [
+        "230",
+        0
+      ],
+      "vae": [
+        "182",
+        0
+      ]
+    },
+    "class_type": "VAEEncode",
+    "_meta": {
+      "title": "Encode Base Image"
+    }
+  },
+  "233": {
+    "inputs": {
+      "image": [
+        "231",
+        0
+      ],
+      "channel": "red"
+    },
+    "class_type": "ImageToMask",
+    "_meta": {
+      "title": "Mask Image to Mask"
+    }
+  },
+  "234": {
+    "inputs": {
+      "samples": [
+        "232",
+        0
+      ],
+      "mask": [
+        "233",
+        0
+      ]
+    },
+    "class_type": "SetLatentNoiseMask",
+    "_meta": {
+      "title": "Set Latent Noise Mask"
+    }
+  },
+  "235": {
+    "inputs": {
+      "model": [
+        "186",
+        0
+      ],
+      "strength": 1.0
+    },
+    "class_type": "DifferentialDiffusion",
+    "_meta": {
+      "title": "Differential Diffusion"
+    }
+  },
+  "236": {
+    "inputs": {
+      "destination": [
+        "230",
+        0
+      ],
+      "source": [
+        "189",
+        0
+      ],
+      "x": 0,
+      "y": 0,
+      "resize_source": false,
+      "mask": [
+        "233",
+        0
+      ]
+    },
+    "class_type": "ImageCompositeMasked",
+    "_meta": {
+      "title": "Composite Inpaint Over Base"
+    }
+  },
+  "237": {
+    "inputs": {
+      "width": [
+        "218",
+        0
+      ],
+      "height": [
+        "219",
+        0
+      ],
+      "batch_size": 1,
+      "color": 8421504
+    },
+    "class_type": "EmptyImage",
+    "_meta": {
+      "title": "Neutral Grey Mask Fill (#808080)"
+    }
+  },
+  "238": {
+    "inputs": {
+      "destination": [
+        "230",
+        0
+      ],
+      "source": [
+        "237",
+        0
+      ],
+      "x": 0,
+      "y": 0,
+      "resize_source": false,
+      "mask": [
+        "233",
+        0
+      ]
+    },
+    "class_type": "ImageCompositeMasked",
+    "_meta": {
+      "title": "Masked Base Context (#808080)"
+    }
+  }
+}

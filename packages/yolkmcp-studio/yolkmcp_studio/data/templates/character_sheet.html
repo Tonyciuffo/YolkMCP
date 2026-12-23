@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>{{title}}</title>
+    <style>
+        @page {
+            size: 297mm 210mm landscape;
+            margin: 6mm;
+        }
+
+        body {
+            font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+            font-size: 8pt;
+            color: #1a1a1a;
+            margin: 0;
+            padding: 0;
+            background-color: #ffffff;
+        }
+
+        /* Typography */
+        .title-container {
+            text-align: center;
+            font-family: Georgia, "DejaVu Serif", serif;
+            font-size: 16pt;
+            color: #2c3e50;
+            margin-bottom: 6px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            border-bottom: 1px solid #2c3e50;
+            padding-bottom: 4px;
+        }
+
+        .section-title {
+            font-weight: bold;
+            font-size: 6.8pt;
+            color: #2c3e50;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-top: 6px;
+            margin-bottom: 2px;
+            border-bottom: 1px solid #ccc;
+            padding-bottom: 2px;
+        }
+
+        /* Main Grid */
+        .main-grid {
+            border-collapse: collapse;
+            width: 285mm;
+            table-layout: fixed;
+        }
+
+        .main-grid td {
+            vertical-align: top;
+            padding: 0;
+        }
+
+        /* Text Columns */
+        .text-cell {
+            background-color: #fdfdfd;
+            border: 1px solid #e0e0e0;
+            padding: 2mm;
+            height: 92mm;
+        }
+
+        /* Data Rows - flat divs, no tables */
+        .data-row {
+            width: 64mm;
+            font-size: 6.5pt;
+            padding: 1px 0;
+            border-bottom: 1px dotted #e0e0e0;
+        }
+
+        .data-row:last-child {
+            border-bottom: none;
+        }
+
+        .field-label {
+            font-weight: bold;
+            color: #555;
+            display: inline;
+        }
+
+        .field-value {
+            color: #111;
+            display: inline;
+        }
+
+        /* Image Containers */
+        .img-wrapper {
+            width: 66mm;
+            table-layout: fixed;
+            border: 1px solid #e0e0e0;
+            background-color: #ffffff;
+        }
+
+        .img-cell {
+            text-align: center;
+            vertical-align: middle;
+            padding: 2px;
+            background-color: #f5f5f5;
+        }
+
+        /* xhtml2pdf ignores max-height on an <img>: it does not clamp the image, it grows
+           the containing cell instead, so the cap silently does nothing. It does honour
+           height, and width:auto keeps the source aspect. object-fit is ignored too - hence
+           no point declaring it. */
+        .fixed-img {
+            height: 68mm;
+            width: auto;
+            display: block;
+            margin: 0 auto;
+        }
+
+        .prompt-text {
+            width: 66mm;
+            font-size: 5.6pt;
+            line-height: 1.15;
+            color: #666;
+            text-align: center;
+            padding: 3px;
+            background-color: #f9f9f9;
+            border-top: 1px solid #e0e0e0;
+        }
+
+        .spacer-row td {
+            height: 2px;
+            padding: 0;
+        }
+
+        .palette-table {
+            width: 100%;
+            margin-top: 3px;
+        }
+
+        .palette-swatch {
+            height: 7mm;
+            border: 1px solid #ccc;
+            padding: 0;
+            font-size: 6pt;
+            line-height: 7mm;
+        }
+
+        .palette-hex {
+            font-size: 5.5pt;
+            color: #555;
+            text-align: center;
+            padding-top: 2px;
+            font-family: 'Courier New', monospace;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="title-container">
+        {{title}}
+    </div>
+
+    <!-- MAIN TABLE -->
+    <table class="main-grid">
+
+        <!-- === TOP ROW === -->
+        <tr>
+            <!-- Left Text Column -->
+            <td width="71mm" class="text-cell">
+                {{text_left}}
+            </td>
+
+            <!-- Mid Left Image (Expressive Close-Up) -->
+            <td width="71mm">
+                <table class="img-wrapper">
+                    <tr><td class="img-cell"><img src="{{img_mid_left}}" class="fixed-img" /></td></tr>
+                    <tr><td class="prompt-text">{{prompt_mid_left}}</td></tr>
+                </table>
+            </td>
+
+            <!-- Mid Right Image (Hero Pose) -->
+            <td width="71mm">
+                <table class="img-wrapper">
+                    <tr><td class="img-cell"><img src="{{img_mid_right}}" class="fixed-img" /></td></tr>
+                    <tr><td class="prompt-text">{{prompt_mid_right}}</td></tr>
+                </table>
+            </td>
+
+            <!-- Right Text Column -->
+            <td width="71mm" class="text-cell">
+                {{text_right}}
+                {{palette_html}}
+            </td>
+        </tr>
+
+        <tr class="spacer-row"><td colspan="4"></td></tr>
+
+        <!-- === BOTTOM ROW === -->
+        <tr>
+            <!-- Bot 1 (Face 3/4 Left (45°)) -->
+            <td width="71mm">
+                <table class="img-wrapper">
+                    <tr><td class="img-cell"><img src="{{img_bot_1}}" class="fixed-img" /></td></tr>
+                    <tr><td class="prompt-text">{{prompt_bot_1}}</td></tr>
+                </table>
+            </td>
+
+            <!-- Bot 2 (Outfit & Gear Detail) -->
+            <td width="71mm">
+                <table class="img-wrapper">
+                    <tr><td class="img-cell"><img src="{{img_bot_2}}" class="fixed-img" /></td></tr>
+                    <tr><td class="prompt-text">{{prompt_bot_2}}</td></tr>
+                </table>
+            </td>
+
+            <!-- Bot 3 (Body 3/4 Left (45°)) -->
+            <td width="71mm">
+                <table class="img-wrapper">
+                    <tr><td class="img-cell"><img src="{{img_bot_3}}" class="fixed-img" /></td></tr>
+                    <tr><td class="prompt-text">{{prompt_bot_3}}</td></tr>
+                </table>
+            </td>
+
+            <!-- Bot 4 (Body Rear 3/4 Right (225°)) -->
+            <td width="71mm">
+                <table class="img-wrapper">
+                    <tr><td class="img-cell"><img src="{{img_bot_4}}" class="fixed-img" /></td></tr>
+                    <tr><td class="prompt-text">{{prompt_bot_4}}</td></tr>
+                </table>
+            </td>
+        </tr>
+    </table>
+
+</body>
+</html>

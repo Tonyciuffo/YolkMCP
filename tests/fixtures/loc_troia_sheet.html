@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Troia — Pianura davanti alla Porta Scea</title>
+    <style>
+        @page {
+            size: 297mm 210mm landscape;
+            margin: 6mm 8mm;
+        }
+
+        body {
+            font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+            font-size: 7.5pt;
+            color: #1a1a1a;
+            margin: 0;
+            padding: 0;
+            background-color: #ffffff;
+        }
+
+        /* Typography */
+        .title-container {
+            text-align: center;
+            font-family: Georgia, "DejaVu Serif", serif;
+            font-size: 13pt;
+            color: #2c3e50;
+            margin-bottom: 3px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            border-bottom: 1px solid #2c3e50;
+            padding-bottom: 2px;
+        }
+
+        .section-title {
+            font-weight: bold;
+            font-size: 7.2pt;
+            color: #2c3e50;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-top: 3px;
+            margin-bottom: 1px;
+            border-bottom: 1px solid #ccc;
+            padding-bottom: 1px;
+        }
+
+        /* Main Layout Grid */
+        .main-grid {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .main-grid td {
+            vertical-align: top;
+            padding: 1mm;
+        }
+
+        /* Text Columns */
+        .text-cell {
+            background-color: #fdfdfd;
+            border: 1px solid #e0e0e0;
+            padding: 1.5mm 2mm;
+        }
+
+        .data-row {
+            font-size: 6.8pt;
+            line-height: 1.15;
+            padding: 0.5px 0;
+            border-bottom: 1px dotted #e0e0e0;
+        }
+
+        .data-row:last-child {
+            border-bottom: none;
+        }
+
+        .field-label {
+            font-weight: bold;
+            color: #555;
+            display: inline;
+        }
+
+        .field-value {
+            color: #111;
+            display: inline;
+        }
+
+        /* Wide Image (16:9) */
+        .wide-card {
+            width: 100%;
+            border: 1px solid #e0e0e0;
+            background-color: #ffffff;
+        }
+
+        .wide-img-cell {
+            width: 100%;
+            text-align: center;
+            background-color: #f5f5f5;
+            padding: 1mm 0;
+        }
+
+        .wide-img {
+            height: 60mm;
+            width: auto;
+            max-width: 100%;
+            display: block;
+            margin: 0 auto;
+        }
+
+        .wide-prompt {
+            font-size: 5.8pt;
+            line-height: 1.15;
+            color: #666;
+            text-align: left;
+            padding: 2.5px 4px;
+            background-color: #f9f9f9;
+            border-top: 1px solid #e0e0e0;
+        }
+
+        /* Detail images (cards: image on top, prompt underneath across full slot width) */
+        .detail-card {
+            width: 100%;
+            border: 1px solid #e0e0e0;
+            background-color: #ffffff;
+        }
+
+        .detail-img-cell {
+            width: 100%;
+            text-align: center;
+            background-color: #f5f5f5;
+            padding: 1mm 0;
+        }
+
+        .detail-img {
+            height: 48mm;
+            width: auto;
+            display: block;
+            margin: 0 auto;
+        }
+
+        .detail-prompt-cell {
+            padding: 2.5px 4px;
+            font-size: 5.8pt;
+            line-height: 1.15;
+            color: #666;
+            text-align: left;
+            background-color: #f9f9f9;
+            border-top: 1px solid #e0e0e0;
+        }
+
+        .spacer-row td {
+            height: 1.5mm;
+            padding: 0;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="title-container">
+        Troia — Pianura davanti alla Porta Scea
+    </div>
+
+    <!-- MAIN TABLE: Text L | Wide (16:9) | Text R -->
+    <table class="main-grid">
+        <tr>
+            <td width="26%" class="text-cell">
+                <div class="section-title">Anagraphic</div><div class="data-row"><span class="field-label">Name:</span> <span class="field-value">Pianura di Troia</span></div><div class="data-row"><span class="field-label">Type / Category:</span> <span class="field-value">Battlefield / Epic Setting</span></div><div class="data-row"><span class="field-label">Setting / Period:</span> <span class="field-value">Late Bronze Age, Mythological Troy</span></div><div class="section-title">Overall Impression</div><div class="data-row"><span class="field-label">Scale:</span> <span class="field-value">Vast, open plain dwarfed by colossal walls</span></div><div class="data-row"><span class="field-label">Dominant Colors:</span> <span class="field-value">Ochre dust, pale stone, bronze glints, dawn gold</span></div><div class="data-row"><span class="field-label">Lighting:</span> <span class="field-value">Low dawn sun, long shadows, cold golden hour</span></div><div class="data-row"><span class="field-label">Mood / Atmosphere:</span> <span class="field-value">Tense, inevitable, sacred ground for duel</span></div><div class="data-row"><span class="field-label">Key Feature:</span> <span class="field-value">The Scaean Gate — massive timber and bronze</span></div>
+            </td>
+            <td width="48%">
+                <div class="wide-card">
+                    <div class="wide-img-cell"><img src="wip/loc_troia_wide.png" class="wide-img" /></div>
+                    <div class="wide-prompt">hyper-realistic epic wide shot, dusty plain before scaean gate troy, colossal cyclopean walls, dawn low horizon, two tiny warrior figures facing off, long shadows, vast scale, atmospheric haze, 8k detail — Seed: 7878</div>
+                </div>
+            </td>
+            <td width="26%" class="text-cell">
+                <div class="section-title">Atmosphere</div><div class="data-row"><span class="field-label">Time of Day:</span> <span class="field-value">Dawn, first light</span></div><div class="data-row"><span class="field-label">Weather / Condition:</span> <span class="field-value">Clear, still air, dust motes in light</span></div><div class="data-row"><span class="field-label">Sound Palette:</span> <span class="field-value">Silence, then wind on walls, distant city hum</span></div><div class="data-row"><span class="field-label">Smell / Texture:</span> <span class="field-value">Dry earth, hot stone, bronze, sweat</span></div><div class="section-title">Materials & Surfaces</div><div class="data-row"><span class="field-label">Floor:</span> <span class="field-value">Packed earth, loose dust, scattered pebbles</span></div><div class="data-row"><span class="field-label">Walls:</span> <span class="field-value">Cyclopean limestone blocks, weathered, soot-stained</span></div><div class="data-row"><span class="field-label">Ceiling:</span> <span class="field-value">Open sky, pale blue-white at horizon</span></div><div class="data-row"><span class="field-label">Key Objects:</span> <span class="field-value">The Pale Rock (limestone), abandoned weapons</span></div><div class="data-row"><span class="field-label">Wear & Patina:</span> <span class="field-value">Ancient walls, generations of conflict</span></div>
+            </td>
+        </tr>
+
+        <tr class="spacer-row"><td colspan="3"></td></tr>
+    </table>
+
+    <!-- DETAILS TABLE: 3 Cards (Detail 1, Detail 2, Overhead) -->
+    <table class="main-grid">
+        <tr>
+            <td width="33%">
+                <div class="detail-card">
+                    <div class="detail-img-cell"><img src="wip/loc_troia_detail_1.png" class="detail-img" /></div>
+                    <div class="detail-prompt-cell">hyper-realistic detail, pale limestone rock on battlefield, smooth weathered surface, dust in crevices, morning light catching edges, shallow depth of field, 8k detail — Seed: 7878</div>
+                </div>
+            </td>
+            <td width="33%">
+                <div class="detail-card">
+                    <div class="detail-img-cell"><img src="wip/loc_troia_detail_2.png" class="detail-img" /></div>
+                    <div class="detail-prompt-cell">hyper-realistic detail, fallen bronze spear shaft in dust, wooden shaft splintered, bronze tip dulled, trojan sandal print beside it, dawn light, 8k detail — Seed: 7878</div>
+                </div>
+            </td>
+            <td width="34%">
+                <div class="detail-card">
+                    <div class="detail-img-cell"><img src="wip/loc_troia_overhead.png" class="detail-img" /></div>
+                    <div class="detail-prompt-cell">hyper-realistic overhead view, plain before trojan walls, scaean gate center, two figures at center, radial dust patterns, walls encircling, map-like clarity, dawn shadows, 8k detail — Seed: 7878</div>
+                </div>
+            </td>
+        </tr>
+    </table>
+
+</body>
+</html>

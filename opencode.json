@@ -1,0 +1,68 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "model": "opencode/deepseek-v4-flash-free",
+  "compaction": {
+    "auto": true,
+    "buffer": "20%"
+  },
+  "experimental": {
+    "image_generate": false
+  },
+  "providers": {
+    "local_server": {
+      "name": "Llama.cpp Standalone",
+      "package": "@opencode/ai/providers/openai-compatible",
+      "settings": {
+        "baseURL": "http://127.0.0.1:8080/v1",
+        "apiKey": "Dummy",
+        "endpoint": "chatCompletions",
+        "timeout": false,
+        "headerTimeout": 300000,
+        "chunkTimeout": 300000
+      },
+      "models": {
+        "local": {
+          "modelID": "auto",
+          "name": "Preloaded",
+          "capabilities": {
+            "input": [
+              "text",
+              "image"
+            ],
+            "tools": true,
+            "temperature": true
+          },
+          "limit": {
+            "context": 49152,
+            "output": 6144
+          }
+        }
+      }
+    }
+  },
+  "instructions": [
+    "../mcp_template_project/.opencode/rules/01-principles.md",
+    "../mcp_template_project/.opencode/rules/02-practices.md",
+    "../mcp_template_project/.opencode/rules/03-development.md"
+  ],
+  "mcp": {
+    "servers": {
+      "YolkMCP": {
+        "type": "local",
+        "command": [
+          ".venv/Scripts/yolkmcp.exe",
+          "serve",
+          "--strict",
+          "--packs",
+          "all"
+        ],
+        "disabled": false,
+        "timeout": {
+          "startup": 30000,
+          "catalog": 30000,
+          "execution": 2100000
+        }
+      }
+    }
+  }
+}

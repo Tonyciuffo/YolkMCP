@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>{{title}}</title>
+    <style>
+        @page {
+            size: 297mm 210mm landscape;
+            margin: 8mm;
+        }
+
+        body {
+            font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+            font-size: 8pt;
+            color: #1a1a1a;
+            margin: 0;
+            padding: 0;
+            background-color: #ffffff;
+        }
+
+        /* Typography */
+        .title-container {
+            text-align: center;
+            font-family: Georgia, "DejaVu Serif", serif;
+            font-size: 16pt;
+            color: #2c3e50;
+            margin-bottom: 4px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            border-bottom: 1px solid #2c3e50;
+            padding-bottom: 4px;
+        }
+
+        .section-title {
+            font-weight: bold;
+            font-size: 8pt;
+            color: #2c3e50;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-top: 5px;
+            margin-bottom: 2px;
+            border-bottom: 1px solid #ccc;
+            padding-bottom: 2px;
+        }
+
+        /* Main Grid: description box (left) | 2x2 image grid (right) */
+        .main-grid {
+            width: 100%;
+        }
+
+        .main-grid td {
+            vertical-align: top;
+            padding: 0;
+        }
+
+        .text-cell {
+            background-color: #fdfdfd;
+            border: 1px solid #e0e0e0;
+            padding: 3mm;
+            height: 180mm;
+        }
+
+        .right-grid {
+            width: 100%;
+            height: 180mm;
+            border-collapse: collapse;
+        }
+
+        .img-slot {
+            height: 90mm;
+            width: 50%;
+            vertical-align: top;
+            padding: 0;
+        }
+
+        /* Data Rows */
+        .data-row {
+            font-size: 7.5pt;
+            padding: 1px 0;
+            border-bottom: 1px dotted #e0e0e0;
+        }
+
+        .data-row:last-child {
+            border-bottom: none;
+        }
+
+        .field-label {
+            font-weight: bold;
+            color: #555;
+            display: inline;
+        }
+
+        .field-value {
+            color: #111;
+            display: inline;
+        }
+
+        /* Image Containers */
+        .img-wrapper {
+            border: 1px solid #e0e0e0;
+            background-color: #ffffff;
+            height: 100%;
+            width: 100%;
+        }
+
+        .main-grid td.view-label {
+            height: 13.5mm;
+            vertical-align: top;
+            font-weight: bold;
+            font-size: 7.5pt;
+            color: #2c3e50;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            text-align: left;
+            padding: 1.2mm 2mm;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        .img-cell {
+            height: 63mm;
+            text-align: center;
+            vertical-align: middle;
+            padding: 2px;
+            background-color: #f5f5f5;
+            border: 1px solid #e0e0e0;
+        }
+
+        .fixed-img {
+            width: 63mm;
+            height: 63mm;
+            object-fit: contain;
+            display: block;
+            margin: 0 auto;
+        }
+
+        .main-grid td.prompt-text {
+            height: 13.5mm;
+            font-size: 5pt;
+            line-height: 1.1;
+            color: #666;
+            text-align: center;
+            padding: 3px;
+            background-color: #f9f9f9;
+            border: 1px solid #e0e0e0;
+        }
+
+        .palette-table {
+            width: 100%;
+            margin-top: 3px;
+        }
+
+        .palette-swatch {
+            height: 7mm;
+            border: 1px solid #ccc;
+            padding: 0;
+            font-size: 6pt;
+            line-height: 7mm;
+        }
+
+        .palette-hex {
+            font-size: 5.5pt;
+            color: #555;
+            text-align: center;
+            padding-top: 2px;
+            font-family: 'Courier New', monospace;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="title-container">
+        {{title}}
+    </div>
+
+    <!-- MAIN TABLE: two halves -->
+    <table class="main-grid">
+        <tr>
+            <!-- LEFT: description box (all sections stacked) -->
+            <td width="50%" class="text-cell">
+                {{text_left}}{{text_right}}
+                {{palette_html}}
+            </td>
+
+            <!-- RIGHT: 2x2 image grid -->
+            <td width="50%">
+                <table class="right-grid">
+                    <tr>
+                        <!-- Front 3/4 Left (45°) -->
+                        <td class="img-slot">
+                            <table class="img-wrapper">
+                                <tr><td class="view-label">Front 3/4 Left (45°)</td></tr>
+                                <tr><td class="img-cell"><img src="{{img_mid_left}}" class="fixed-img" /></td></tr>
+                                <tr><td class="prompt-text">{{prompt_mid_left}}</td></tr>
+                            </table>
+                        </td>
+
+                        <!-- Rear 3/4 Right (225°) -->
+                        <td class="img-slot">
+                            <table class="img-wrapper">
+                                <tr><td class="view-label">Rear 3/4 Right (225°)</td></tr>
+                                <tr><td class="img-cell"><img src="{{img_bot_1}}" class="fixed-img" /></td></tr>
+                                <tr><td class="prompt-text">{{prompt_bot_1}}</td></tr>
+                            </table>
+                        </td>
+                    </tr>
+                    <tr>
+                        <!-- Detail -->
+                        <td class="img-slot">
+                            <table class="img-wrapper">
+                                <tr><td class="view-label">Detail</td></tr>
+                                <tr><td class="img-cell"><img src="{{img_bot_2}}" class="fixed-img" /></td></tr>
+                                <tr><td class="prompt-text">{{prompt_bot_2}}</td></tr>
+                            </table>
+                        </td>
+
+                        <!-- In-Use -->
+                        <td class="img-slot">
+                            <table class="img-wrapper">
+                                <tr><td class="view-label">In-Use</td></tr>
+                                <tr><td class="img-cell"><img src="{{img_bot_3}}" class="fixed-img" /></td></tr>
+                                <tr><td class="prompt-text">{{prompt_bot_3}}</td></tr>
+                            </table>
+                        </td>
+                    </tr>
+                </table>
+            </td>
+        </tr>
+    </table>
+
+</body>
+</html>

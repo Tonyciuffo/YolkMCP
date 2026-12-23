@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>{{title}}</title>
+    <style>
+        @page {
+            size: 297mm 210mm landscape;
+            margin: 6mm 8mm;
+        }
+
+        body {
+            font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+            font-size: 7.5pt;
+            color: #1a1a1a;
+            margin: 0;
+            padding: 0;
+            background-color: #ffffff;
+        }
+
+        /* Typography */
+        .title-container {
+            text-align: center;
+            font-family: Georgia, "DejaVu Serif", serif;
+            font-size: 13pt;
+            color: #2c3e50;
+            margin-bottom: 3px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            border-bottom: 1px solid #2c3e50;
+            padding-bottom: 2px;
+        }
+
+        .section-title {
+            font-weight: bold;
+            font-size: 7.2pt;
+            color: #2c3e50;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-top: 3px;
+            margin-bottom: 1px;
+            border-bottom: 1px solid #ccc;
+            padding-bottom: 1px;
+        }
+
+        /* Main Layout Grid */
+        .main-grid {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .main-grid td {
+            vertical-align: top;
+            padding: 1mm;
+        }
+
+        /* Text Columns */
+        .text-cell {
+            background-color: #fdfdfd;
+            border: 1px solid #e0e0e0;
+            padding: 1.5mm 2mm;
+        }
+
+        .data-row {
+            font-size: 6.8pt;
+            line-height: 1.15;
+            padding: 0.5px 0;
+            border-bottom: 1px dotted #e0e0e0;
+        }
+
+        .data-row:last-child {
+            border-bottom: none;
+        }
+
+        .field-label {
+            font-weight: bold;
+            color: #555;
+            display: inline;
+        }
+
+        .field-value {
+            color: #111;
+            display: inline;
+        }
+
+        /* Wide Image (16:9) */
+        .wide-card {
+            width: 100%;
+            border: 1px solid #e0e0e0;
+            background-color: #ffffff;
+        }
+
+        .wide-img-cell {
+            width: 100%;
+            text-align: center;
+            background-color: #f5f5f5;
+            padding: 1mm 0;
+        }
+
+        .wide-img {
+            height: 60mm;
+            width: auto;
+            max-width: 100%;
+            display: block;
+            margin: 0 auto;
+        }
+
+        .wide-prompt {
+            font-size: 5.8pt;
+            line-height: 1.15;
+            color: #666;
+            text-align: left;
+            padding: 2.5px 4px;
+            background-color: #f9f9f9;
+            border-top: 1px solid #e0e0e0;
+        }
+
+        /* Detail images (cards: image on top, prompt underneath across full slot width) */
+        .detail-card {
+            width: 100%;
+            border: 1px solid #e0e0e0;
+            background-color: #ffffff;
+        }
+
+        .detail-img-cell {
+            width: 100%;
+            text-align: center;
+            background-color: #f5f5f5;
+            padding: 1mm 0;
+        }
+
+        .detail-img {
+            height: 48mm;
+            width: auto;
+            display: block;
+            margin: 0 auto;
+        }
+
+        .detail-prompt-cell {
+            padding: 2.5px 4px;
+            font-size: 5.8pt;
+            line-height: 1.15;
+            color: #666;
+            text-align: left;
+            background-color: #f9f9f9;
+            border-top: 1px solid #e0e0e0;
+        }
+
+        .spacer-row td {
+            height: 1.5mm;
+            padding: 0;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="title-container">
+        {{title}}
+    </div>
+
+    <!-- MAIN TABLE: Text L | Wide (16:9) | Text R -->
+    <table class="main-grid">
+        <tr>
+            <td width="26%" class="text-cell">
+                {{text_left}}
+            </td>
+            <td width="48%">
+                <div class="wide-card">
+                    <div class="wide-img-cell"><img src="{{img_mid_left}}" class="wide-img" /></div>
+                    <div class="wide-prompt">{{prompt_mid_left}}</div>
+                </div>
+            </td>
+            <td width="26%" class="text-cell">
+                {{text_right}}
+            </td>
+        </tr>
+
+        <tr class="spacer-row"><td colspan="3"></td></tr>
+    </table>
+
+    <!-- DETAILS TABLE: 3 Cards (Detail 1, Detail 2, Overhead) -->
+    <table class="main-grid">
+        <tr>
+            <td width="33%">
+                <div class="detail-card">
+                    <div class="detail-img-cell"><img src="{{img_bot_1}}" class="detail-img" /></div>
+                    <div class="detail-prompt-cell">{{prompt_bot_1}}</div>
+                </div>
+            </td>
+            <td width="33%">
+                <div class="detail-card">
+                    <div class="detail-img-cell"><img src="{{img_bot_2}}" class="detail-img" /></div>
+                    <div class="detail-prompt-cell">{{prompt_bot_2}}</div>
+                </div>
+            </td>
+            <td width="34%">
+                <div class="detail-card">
+                    <div class="detail-img-cell"><img src="{{img_bot_3}}" class="detail-img" /></div>
+                    <div class="detail-prompt-cell">{{prompt_bot_3}}</div>
+                </div>
+            </td>
+        </tr>
+    </table>
+
+</body>
+</html>

@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=69.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "yolkmcp"
+version = "4.1.0"
+description = "Lightweight modular MCP server framework (Core: CLI, pack loader, confined IO, JSON sidecars, prompt enhancer)"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+requires-python = ">=3.11"
+dependencies = [
+    "mcp>=2.1",
+    "pyyaml>=6.0",
+]
+
+[project.scripts]
+yolkmcp = "yolkmcp.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["yolkmcp*"]
+
+[tool.setuptools.package-data]
+"yolkmcp.data" = ["config.default.yaml", "templates/*"]
