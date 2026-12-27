@@ -60,11 +60,12 @@ def __getattr__(name: str):
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
 
-VALID_UNLOAD_POLICIES = ("never", "video", "always")
+VALID_UNLOAD_POLICIES = ("never", "video", "heavy", "always")
+HEAVY_RENDER_MIN_PIXELS = 3_000_000
 
 
 def resolve_unload_policy(cfg: dict | None = None) -> str:
-    """Return validated comfyui.unload_after_render policy ('never' | 'video' | 'always')."""
+    """Return validated comfyui.unload_after_render policy ('never' | 'video' | 'heavy' | 'always')."""
     root = cfg if cfg is not None else get_config()
     comfy_cfg = root.get("comfyui", {}) if isinstance(root, dict) else {}
     raw = comfy_cfg.get("unload_after_render", "never") if isinstance(comfy_cfg, dict) else "never"

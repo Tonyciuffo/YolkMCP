@@ -155,6 +155,8 @@ def evaluate_landmark_pose(
 
     if hip_tt is not None:
         tt_candidates = (("shoulders", sh_tt), ("hips", hip_tt), ("head", head_tt))
+    elif yunet_faces == 0:
+        tt_candidates = (("shoulders", sh_tt), ("head", head_tt))
     else:
         tt_candidates = (("head", head_tt), ("shoulders", sh_tt))
 
@@ -175,7 +177,7 @@ def evaluate_landmark_pose(
     feet_y = round(float(max(p.y for p in feet_candidates)), 4) if feet_candidates else None
     body_span_y = round(feet_y - nose_y, 4) if (feet_y is not None and nose_y is not None) else None
 
-    return {
+    result = {
         "yunet_faces": yunet_faces,
         "landmarks": {
             "nose_y": nose_y,
@@ -199,6 +201,12 @@ def evaluate_landmark_pose(
             "turntable_source": tt_source,
         },
     }
+    if est_tt is not None and yunet_faces == 0 and hip_tt is None:
+        result["note"] = (
+            "upper_body_rear: yaw estimated from shoulder span; "
+            "pair with visual check or compare_images on opposite views"
+        )
+    return result
 
 
 def compute_turntable_delta_deg(measured_deg: float | None, target_deg: float | None) -> float | None:
@@ -281,6 +289,8 @@ def analyze_pose_image(image, target_deg: float | None = None) -> dict:
         "landmarks": primary["landmarks"],
         "angles": primary["angles"],
     }
+    if "note" in primary:
+        res["note"] = primary["note"]
     if target_deg is not None:
         norm_target = round(float(target_deg) % 360.0, 2)
         res["angles"]["target_deg"] = norm_target

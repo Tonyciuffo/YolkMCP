@@ -910,7 +910,22 @@ def test_evaluate_landmark_pose_turntable_source_and_visibility_edge_cases():
     assert low_nose["landmarks"]["body_span_y"] is None
     assert low_nose["angles"]["estimated_turntable_deg"] == pytest.approx(135.0, abs=0.5)
 
-    # 6. No visible symmetrical landmark pairs -> estimated_turntable_deg & turntable_source are None
+    # 6. Upper-body rear (yunet_faces=0, hip_deg=None) with both shoulders & head visible:
+    # selects "shoulders" and emits additive note.
+    rear_ub = evaluate_landmark_pose(
+        _make_pose_landmarks(shoulder_deg=140.0, hip_deg=None, head_deg=180.0, ankle_y=None, foot_y=None),
+        yunet_faces=0,
+    )
+    assert rear_ub["angles"]["turntable_source"] == "shoulders"
+    assert rear_ub["angles"]["estimated_turntable_deg"] == pytest.approx(140.0, abs=0.5)
+    assert rear_ub["note"] == (
+        "upper_body_rear: yaw estimated from shoulder span; "
+        "pair with visual check or compare_images on opposite views"
+    )
+    assert "note" not in fb
+    assert "note" not in cu
+
+    # 7. No visible symmetrical landmark pairs -> estimated_turntable_deg & turntable_source are None
     empty = evaluate_landmark_pose(
         _make_pose_landmarks(shoulder_deg=None, hip_deg=None, head_deg=None, ankle_y=None, foot_y=None),
         yunet_faces=0,
@@ -918,6 +933,7 @@ def test_evaluate_landmark_pose_turntable_source_and_visibility_edge_cases():
     assert empty["angles"]["estimated_turntable_deg"] is None
     assert empty["angles"]["turntable_source"] is None
     assert empty["angles"]["pitch_deg"] is None
+    assert "note" not in empty
 
 
 class TestCalculateNcc:
@@ -1031,7 +1047,23 @@ class TestAnalyzePoseTargetDeg:
         pose_mod.analyze_pose("wip/char_qa_test.png", project_root=str(tmp_path), target_deg=135.0)
         qa_pose = read_seed_sidecar(img_path)["qa"]["pose"]
         assert qa_pose["target_deg"] == 135.0
+        assert qa_pose["turntable_source"] == "shoulders"
         assert "delta_deg" in qa_pose and qa_pose["yunet_faces"] == 1
+        assert "note" not in qa_pose
+
+        # Upper-body rear (yunet_faces=0, no hips) records turntable_source + note in qa.pose
+        monkeypatch.setattr(
+            pose_detector,
+            "get_pose_detector",
+            lambda: type("_D", (), {"detect": lambda _self, _mp: type("_R", (), {"pose_landmarks": [_make_pose_landmarks(shoulder_deg=140.0, hip_deg=None, head_deg=180.0, ankle_y=None, foot_y=None)]})()})(),
+        )
+        monkeypatch.setattr(pose_detector, "detect_faces_count", lambda _arr: 0)
+        pose_res = json.loads(pose_mod.analyze_pose("wip/char_qa_test.png", project_root=str(tmp_path)))
+        assert pose_res["angles"]["turntable_source"] == "shoulders"
+        assert "upper_body_rear" in pose_res["note"]
+        qa_rear = read_seed_sidecar(img_path)["qa"]["pose"]
+        assert qa_rear["turntable_source"] == "shoulders"
+        assert qa_rear["note"] == pose_res["note"]
 
         # Image without existing .seed is left untouched
         no_sc = wip / "no_seed.png"

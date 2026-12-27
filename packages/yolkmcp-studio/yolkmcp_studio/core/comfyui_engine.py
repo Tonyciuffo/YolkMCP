@@ -199,10 +199,10 @@ def execute_comfy_workflow(
             tool_error(f"ComfyUI submit failed: {type(e).__name__}: {e}"), seed
         )
 
+    w, h = 0, 0
     try:
         image_info = comfyui_client.poll_result(prompt_id, asset_type=asset_type)
         comfyui_client.download_image(image_info, destination_path)
-        w, h = 0, 0
         dim_suffix = ""
         if asset_type == "image":
             from yolkmcp.core.io_manager import write_seed_sidecar_json
@@ -251,5 +251,9 @@ def execute_comfy_workflow(
         )
     finally:
         policy = comfyui_client.resolve_unload_policy(active_cfg)
-        if policy == "always" or (policy == "video" and asset_type == "video"):
+        if (
+            policy == "always"
+            or (policy in ("video", "heavy") and asset_type == "video")
+            or (policy == "heavy" and (w * h) >= comfyui_client.HEAVY_RENDER_MIN_PIXELS)
+        ):
             comfyui_client.free_memory()

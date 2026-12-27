@@ -13,6 +13,8 @@ DEFAULT_MID_GUIDE_STRENGTH = 0.65
 DEFAULT_LOOP_CLOSING_STRENGTH = 0.85
 MAX_KEYFRAMES = 8
 MINIMAX_MAX_REFS = 9
+FLUX3_REF_BUDGET_MP = 3.0
+FLUX3_LARGE_CANVAS_PIXELS = 2_000_000
 
 LTX_A2V_PASS2_NODES = (
     "398:348",
@@ -201,39 +203,34 @@ def _apply_flux3_common(
     if "229" in workflow:
         workflow["229"]["inputs"]["value"] = prompt
 
-    if base_context_node is not None:
-        workflow["209"]["inputs"]["value"] = True
-        workflow["206"]["inputs"]["on_true"] = ["181", 0]
-        workflow["207"]["inputs"]["on_true"] = ["181", 1]
-        if "181" in workflow and (width * height) >= 2_000_000:
-            workflow["181"]["inputs"]["resolution.megapixels"] = 2.0
-        workflow["181"]["inputs"]["images.image0"] = [base_context_node, 0]
-        if uploaded_refs:
-            for idx, uploaded in enumerate(uploaded_refs):
-                slot = f"images.image{idx + 1}"
-                if idx == 0:
-                    workflow["226"]["inputs"]["image"] = uploaded
-                    workflow["181"]["inputs"][slot] = ["226", 0]
-                    continue
-                loader_id = str(300 + idx)
-                add_workflow_node(workflow, loader_id, "LoadImage", {"image": uploaded})
-                workflow["181"]["inputs"][slot] = [loader_id, 0]
+    sources: list[list] = [[base_context_node, 0]] if base_context_node is not None else []
+    for idx, uploaded in enumerate(uploaded_refs):
+        if idx == 0:
+            workflow["226"]["inputs"]["image"] = uploaded
+            sources.append(["226", 0])
         else:
-            workflow["181"]["inputs"].pop("images.image1", None)
-            prune_workflow_nodes(workflow, ("226",))
-    elif uploaded_refs:
-        workflow["209"]["inputs"]["value"] = True
-        workflow["206"]["inputs"]["on_true"] = ["181", 0]
-        workflow["207"]["inputs"]["on_true"] = ["181", 1]
-        if "181" in workflow and (width * height) >= 2_000_000:
-            workflow["181"]["inputs"]["resolution.megapixels"] = 2.0
-        for idx, uploaded in enumerate(uploaded_refs):
-            if idx == 0:
-                workflow["226"]["inputs"]["image"] = uploaded
-                continue
             loader_id = str(300 + idx)
             add_workflow_node(workflow, loader_id, "LoadImage", {"image": uploaded})
-            workflow["181"]["inputs"][f"images.image{idx}"] = [loader_id, 0]
+            sources.append([loader_id, 0])
+    if not uploaded_refs and base_context_node is not None:
+        workflow["181"]["inputs"].pop("images.image1", None)
+        prune_workflow_nodes(workflow, ("226",))
+
+    if sources:
+        workflow["209"]["inputs"]["value"] = True
+        workflow["206"]["inputs"]["on_true"] = ["181", 0]
+        workflow["207"]["inputs"]["on_true"] = ["181", 1]
+        for slot_idx, link in enumerate(sources):
+            workflow["181"]["inputs"][f"images.image{slot_idx}"] = link
+        if "181" in workflow:
+            n_refs = len(sources)
+            cap_mp = round(FLUX3_REF_BUDGET_MP / n_refs, 2)
+            if (width * height) >= FLUX3_LARGE_CANVAS_PIXELS:
+                workflow["181"]["inputs"]["resolution.megapixels"] = min(2.0, cap_mp)
+            else:
+                cur_mp = float(workflow["181"]["inputs"].get("resolution.megapixels", 1.0))
+                if cur_mp > cap_mp:
+                    workflow["181"]["inputs"]["resolution.megapixels"] = cap_mp
     else:
         workflow["209"]["inputs"]["value"] = False
         workflow["188"]["inputs"]["positive"] = ["178", 0]

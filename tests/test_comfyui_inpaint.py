@@ -140,11 +140,8 @@ class TestEditFlux3InpaintWorkflow:
         assert wf["227"]["inputs"]["images"] == ["236", 0]
 
     def test_multi_refs_and_2mp_bump(self):
-        wf = edit_flux3_inpaint_workflow(
-            load_workflow("inpaint_flux3.json"),
+        base_kwargs = dict(
             prompt="elena face",
-            width=2048,
-            height=1024,
             seed=7,
             steps=16,
             cfg=1.0,
@@ -152,8 +149,14 @@ class TestEditFlux3InpaintWorkflow:
             use_distilled=True,
             uploaded_base="u_base.png",
             uploaded_mask="u_mask.png",
-            uploaded_refs=["u_ref0.png", "u_ref1.png"],
             filename_prefix="img_elena",
+        )
+        wf = edit_flux3_inpaint_workflow(
+            load_workflow("inpaint_flux3.json"),
+            width=2048,
+            height=1024,
+            uploaded_refs=["u_ref0.png", "u_ref1.png"],
+            **base_kwargs,
         )
         assert validate_workflow_links(wf) == []
         assert wf["209"]["inputs"]["value"] is True
@@ -162,7 +165,34 @@ class TestEditFlux3InpaintWorkflow:
         assert wf["181"]["inputs"]["images.image0"] == ["238", 0]
         assert wf["181"]["inputs"]["images.image1"] == ["226", 0]
         assert wf["181"]["inputs"]["images.image2"] == ["301", 0]
-        assert wf["181"]["inputs"]["resolution.megapixels"] == 2.0
+        assert wf["181"]["inputs"]["resolution.megapixels"] == 1.0
+
+        wf_two = edit_flux3_inpaint_workflow(
+            load_workflow("inpaint_flux3.json"),
+            width=2048,
+            height=1024,
+            uploaded_refs=["u_ref0.png"],
+            **base_kwargs,
+        )
+        assert wf_two["181"]["inputs"]["resolution.megapixels"] == 1.5
+
+        wf_one = edit_flux3_inpaint_workflow(
+            load_workflow("inpaint_flux3.json"),
+            width=2048,
+            height=1024,
+            uploaded_refs=[],
+            **base_kwargs,
+        )
+        assert wf_one["181"]["inputs"]["resolution.megapixels"] == 2.0
+
+        wf_four = edit_flux3_inpaint_workflow(
+            load_workflow("inpaint_flux3.json"),
+            width=1024,
+            height=1024,
+            uploaded_refs=["u_ref0.png", "u_ref1.png", "u_ref2.png"],
+            **base_kwargs,
+        )
+        assert wf_four["181"]["inputs"]["resolution.megapixels"] == 0.75
 
 
 class TestRenderImageComfyuiInpaint:

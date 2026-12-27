@@ -50,7 +50,7 @@ def render_image_comfyui_inpaint(
 ) -> str:
     """Inpaint masked region at native resolution via FLUX 3 Klein -> wip/{asset_type}_{name}_{view}.png.
 
-    Keeps unmasked pixels bit-identical via DifferentialDiffusion + ImageCompositeMasked.
+    Preserves unmasked pixels; for outpainting, expand canvas onto 'grey' via image_compose then inpaint the added margin.
 
     Args:
         source_path: Base image path. REQUIRED.

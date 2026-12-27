@@ -680,12 +680,17 @@ class TestRenderImageComfyuiFlux3:
         assert workflow["181"]["inputs"]["resolution.megapixels"] == 0.5
 
     def test_canvas_render_upsizes_reference_megapixels_to_2(self, monkeypatch):
-        """Multi-megapixel 2x2 turnaround grids (>=2 MP) upscale ReferenceMultiLatent to 2.0 MP."""
+        """Multi-megapixel >=2 MP canvases split a 3.0 MP reference budget across N refs (capped at 2.0)."""
         captured = _capture_exec(monkeypatch)
         _healthy_client(monkeypatch)
         monkeypatch.setattr(comfyui_render, "resolve_reference",
                             lambda p, pr: f"mock_{Path(p).name}")
-        self._call(view="face_grid", width=2048, height=2048)
+
+        # Single ref on >=2 MP canvas -> capped at 2.0 MP
+        comfyui_render.render_image_comfyui_flux3(
+            prompt="P", name="odysseus", references=["a.png"],
+            view="face_grid", asset_type="char", width=2048, height=2048, seed=7, project_root="/p",
+        )
         workflow = captured["workflow"]
         assert workflow["187"]["inputs"]["width"] == 2048
         assert workflow["187"]["inputs"]["height"] == 2048
@@ -694,10 +699,28 @@ class TestRenderImageComfyuiFlux3:
         assert workflow["226"]["inputs"]["image"] == "mock_a.png"
         assert workflow["181"]["inputs"]["resolution.megapixels"] == 2.0
 
-        # Exact 2_000_000 px threshold boundary: 1_999_000 stays 0.5 MP, 2_000_000 bumps to 2.0 MP
-        self._call(view="custom_sub", width=1000, height=1999)
+        # 2, 3, 4 refs on >=2 MP canvas -> 1.5, 1.0, 0.75 MP
+        for refs, expected_mp in (
+            (["a.png", "b.png"], 1.5),
+            (["a.png", "b.png", "c.png"], 1.0),
+            (["a.png", "b.png", "c.png", "d.png"], 0.75),
+        ):
+            comfyui_render.render_image_comfyui_flux3(
+                prompt="P", name="odysseus", references=refs,
+                view="face_grid", asset_type="char", width=2048, height=2048, seed=7, project_root="/p",
+            )
+            assert captured["workflow"]["181"]["inputs"]["resolution.megapixels"] == expected_mp
+
+        # Exact 2_000_000 px threshold boundary: 1_999_000 stays 0.5 MP, 2_000_000 bumps to 2.0 MP (single ref)
+        comfyui_render.render_image_comfyui_flux3(
+            prompt="P", name="odysseus", references=["a.png"],
+            view="custom_sub", asset_type="char", width=1000, height=1999, seed=7, project_root="/p",
+        )
         assert captured["workflow"]["181"]["inputs"]["resolution.megapixels"] == 0.5
-        self._call(view="custom_exact", width=1000, height=2000)
+        comfyui_render.render_image_comfyui_flux3(
+            prompt="P", name="odysseus", references=["a.png"],
+            view="custom_exact", asset_type="char", width=1000, height=2000, seed=7, project_root="/p",
+        )
         assert captured["workflow"]["181"]["inputs"]["resolution.megapixels"] == 2.0
 
     def test_use_distilled_switch_and_empirical_mu_expression(self, monkeypatch):

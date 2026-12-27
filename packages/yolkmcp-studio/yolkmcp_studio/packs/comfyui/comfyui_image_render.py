@@ -41,8 +41,6 @@ def render_image_comfyui_flux3(
 ) -> str:
     """Render T2I or 0..N-ref R2I via ComfyUI FLUX 3 Klein -> wip/{asset_type}_{name}_{view}.png.
 
-    Native resolution-aware mu shift; auto-bumps ReferenceMultiLatent to 2 MP on >=2 MP canvases.
-
     Args:
         prompt: Image prompt. REQUIRED.
         name: Asset name.

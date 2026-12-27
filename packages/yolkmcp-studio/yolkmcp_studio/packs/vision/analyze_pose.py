@@ -33,17 +33,16 @@ def analyze_pose(source_path: str, project_root: str, target_deg: float | None =
 
     try:
         res = analyze_pose_image(image, target_deg=target_deg)
-        record_sidecar_qa(
-            source_path,
-            project_root_path,
-            "pose",
-            {
-                "estimated_turntable_deg": res["angles"]["estimated_turntable_deg"],
-                "target_deg": res["angles"].get("target_deg"),
-                "delta_deg": res["angles"].get("delta_deg"),
-                "yunet_faces": res["yunet_faces"],
-            },
-        )
+        qa_pose = {
+            "estimated_turntable_deg": res["angles"]["estimated_turntable_deg"],
+            "turntable_source": res["angles"]["turntable_source"],
+            "target_deg": res["angles"].get("target_deg"),
+            "delta_deg": res["angles"].get("delta_deg"),
+            "yunet_faces": res["yunet_faces"],
+        }
+        if "note" in res:
+            qa_pose["note"] = res["note"]
+        record_sidecar_qa(source_path, project_root_path, "pose", qa_pose)
         return json.dumps(res)
     except Exception as e:
         return tool_error(f"Pose analysis failed: {e}")

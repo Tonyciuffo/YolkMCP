@@ -1209,7 +1209,7 @@ class TestMakeBoxMaskAndPlacementBox:
             assert im.getpixel((49, 20)) == (20, 40, 160)
             assert im.getpixel((150, 79)) == (20, 40, 160)
 
-        # Aspect ratio mismatch diagnostic (square source into 2:1 box)
+        # Aspect ratio mismatch diagnostic (square source into 2:1 box -> uniform contain fit, never stretched)
         sq = Image.new("RGB", (60, 60), (10, 200, 30))
         sq.save(tmp_path / "wip" / "sq.png")
         out_ar = image_compose(
@@ -1219,7 +1219,86 @@ class TestMakeBoxMaskAndPlacementBox:
             background="wip/base.png",
             placement_box="20,10,120,60",
         )
-        assert "aspect_mismatch: 60x60 -> 100x50" in out_ar
+        assert "box_fit: 50x50 in 100x50 box" in out_ar
+        assert "Placed: (45, 10) 50x50" in out_ar
+        with Image.open(tmp_path / "tmp" / "placed_ar.png") as im:
+            assert im.getpixel((45, 10)) == (10, 200, 30)
+            assert im.getpixel((94, 59)) == (10, 200, 30)
+            assert im.getpixel((44, 35)) == (20, 40, 160)
+            assert im.getpixel((95, 35)) == (20, 40, 160)
+
+        # RGBA cutout slack reports @primary hint in box_fit
+        cutout_sq = Image.new("RGBA", (60, 60), (0, 0, 0, 0))
+        for x in range(15, 45):
+            for y in range(15, 45):
+                cutout_sq.putpixel((x, y), (220, 30, 30, 255))
+        cutout_sq.save(tmp_path / "wip" / "cutout_sq.png")
+        out_rgba_fit = image_compose(
+            source_path="wip/cutout_sq.png",
+            destination_path="tmp/placed_rgba.png",
+            project_root=str(tmp_path),
+            background="wip/base.png",
+            placement_box="20,10,120,60",
+        )
+        assert "box_fit: 50x50 in 100x50 box" in out_rgba_fit
+        assert "@primary" in out_rgba_fit
+
+        # contact_shadow=True aligns bottom of fitted fg to b_px (paste_y = b_px - fit_h)
+        tall_fg = Image.new("RGB", (20, 60), (200, 20, 200))
+        tall_fg.save(tmp_path / "wip" / "tall_fg.png")
+        out_grounded = image_compose(
+            source_path="wip/tall_fg.png",
+            destination_path="tmp/placed_grounded.png",
+            project_root=str(tmp_path),
+            background="wip/base.png",
+            placement_box="20,10,120,70",
+            contact_shadow=True,
+        )
+        assert "Placed: (60, 10) 20x60" in out_grounded
+        wide_fg = Image.new("RGB", (80, 40), (200, 20, 200))
+        wide_fg.save(tmp_path / "wip" / "wide_fg.png")
+        out_grounded_slack = image_compose(
+            source_path="wip/wide_fg.png",
+            destination_path="tmp/placed_grounded_slack.png",
+            project_root=str(tmp_path),
+            background="wip/base.png",
+            placement_box="20,10,100,90",
+            contact_shadow=True,
+        )
+        # 80x40 in 80x80 box grounded to b_px=90 -> paste_y = 90 - 40 = 50
+        assert "Placed: (20, 50) 80x40" in out_grounded_slack
+
+        # .seed sidecar logs params in wip/ for both image_compose and image_transform
+        write_seed_sidecar_json(tmp_path / "wip" / "sq.png", seed=12345, engine="comfyui")
+        image_transform(
+            source_path="wip/sq.png",
+            destination_path="wip/sq_tx.png",
+            project_root=str(tmp_path),
+            crop_box="10,10,50,50",
+            flip="h",
+            scale=0.5,
+        )
+        tx_meta = read_seed_sidecar(tmp_path / "wip" / "sq_tx.png")
+        assert tx_meta["params"] == {"crop_box": "10,10,50,50", "flip": "h", "scale": 0.5}
+
+        image_compose(
+            source_path="wip/sq_tx.png",
+            destination_path="wip/sq_comp.png",
+            project_root=str(tmp_path),
+            background="wip/base.png",
+            placement_box="20,10,120,60",
+            feather_px=4,
+            contact_shadow=True,
+        )
+        comp_meta = read_seed_sidecar(tmp_path / "wip" / "sq_comp.png")
+        assert comp_meta["params"] == {
+            "background": "base.png",
+            "placement_box": [20, 10, 120, 60],
+            "placed_at": [45, 10],
+            "placed_size": [50, 50],
+            "feather_px": 4,
+            "contact_shadow": True,
+        }
 
         # Mutual exclusion with ground_y / offset_x / offset_y
         for kwargs in ({"ground_y": 80}, {"offset_x": 5}, {"offset_y": -5}):

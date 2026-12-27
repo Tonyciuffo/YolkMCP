@@ -18,8 +18,9 @@ packs:
 comfyui:
   base_url: "http://127.0.0.1:8188"
   max_concurrent: 1
-  # Post-render VRAM/RAM release via POST /free: "never" | "video" | "always".
+  # Post-render VRAM/RAM release via POST /free: "never" | "video" | "heavy" | "always".
   # "video" unloads heavy video models (e.g. LTX-2.5) after completion while keeping image models warm.
+  # "heavy" also unloads >=3 MP multi-panel images.
   unload_after_render: "video"
   timeout:
     image:

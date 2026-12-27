@@ -1,10 +1,12 @@
 """Unit tests for config-driven post-render ComfyUI memory unloading."""
 from __future__ import annotations
 
+from pathlib import Path
 import json
 import urllib.error
 import urllib.request
 
+from PIL import Image
 import pytest
 
 from yolkmcp.core import load_config
@@ -29,7 +31,10 @@ class _FakeHTTPResponse:
 
 
 class TestResolveUnloadPolicy:
-    @pytest.mark.parametrize("raw,expected", [("never", "never"), ("  ViDeO\n", "video"), ("ALWAYS", "always")])
+    @pytest.mark.parametrize(
+        "raw,expected",
+        [("never", "never"), ("  ViDeO\n", "video"), ("HeAvY", "heavy"), ("ALWAYS", "always")],
+    )
     def test_valid_and_normalized_policies(self, raw, expected):
         assert expected in comfyui_client.VALID_UNLOAD_POLICIES
         assert comfyui_client.resolve_unload_policy({"comfyui": {"unload_after_render": raw}}) == expected
@@ -91,7 +96,7 @@ class TestFreeMemory:
         assert comfyui_client.free_memory() is False
 
 
-def _mock_workflow_pipeline(monkeypatch, policy: str):
+def _mock_workflow_pipeline(monkeypatch, policy: str, image_size: tuple[int, int] | None = None):
     calls: list[int] = []
     base_cfg = load_config.get_config()
     monkeypatch.setattr(
@@ -107,7 +112,14 @@ def _mock_workflow_pipeline(monkeypatch, policy: str):
         "poll_result",
         lambda _pid, asset_type="image": {"filename": "out.mp4" if asset_type == "video" else "out.png", "subfolder": "", "type": "output"},
     )
-    monkeypatch.setattr(comfyui_client, "download_image", lambda _info, _dest: None)
+
+    def _download(_info, dest):
+        if image_size is not None:
+            p = Path(dest)
+            p.parent.mkdir(parents=True, exist_ok=True)
+            Image.new("RGB", image_size, (64, 64, 64)).save(p, format="PNG")
+
+    monkeypatch.setattr(comfyui_client, "download_image", _download)
     monkeypatch.setattr(comfyui_client, "free_memory", lambda *_a, **_k: (calls.append(1) or True))
     return calls
 
@@ -116,11 +128,21 @@ class TestExecuteComfyWorkflowUnloadPolicy:
     WF = {"1": {"class_type": "Dummy"}}
 
     @pytest.mark.parametrize(
-        "policy,asset_type,expected",
-        [("never", "image", 0), ("never", "video", 0), ("video", "image", 0), ("video", "video", 1), ("always", "image", 1), ("always", "video", 1)],
+        "policy,asset_type,image_size,expected",
+        [
+            ("never", "image", None, 0),
+            ("never", "video", None, 0),
+            ("video", "image", None, 0),
+            ("video", "video", None, 1),
+            ("heavy", "image", (1024, 1024), 0),
+            ("heavy", "image", (2048, 2048), 1),
+            ("heavy", "video", None, 1),
+            ("always", "image", None, 1),
+            ("always", "video", None, 1),
+        ],
     )
-    def test_unload_policy_matrix(self, monkeypatch, tmp_path, policy, asset_type, expected):
-        calls = _mock_workflow_pipeline(monkeypatch, policy)
+    def test_unload_policy_matrix(self, monkeypatch, tmp_path, policy, asset_type, image_size, expected):
+        calls = _mock_workflow_pipeline(monkeypatch, policy, image_size=image_size)
         dest = str(tmp_path / "wip" / f"out.{'mp4' if asset_type == 'video' else 'png'}")
         out = comfyui_engine.execute_comfy_workflow(self.WF, dest, seed=42, asset_type=asset_type)
         assert out.startswith("Render completed.")

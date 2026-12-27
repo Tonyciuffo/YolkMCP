@@ -263,6 +263,23 @@ def make_box_mask(
     return Image.fromarray(out, mode="L")
 
 
+def _fit_in_box(
+    src_w: int,
+    src_h: int,
+    box: tuple[int, int, int, int],
+    contact_shadow: bool = False,
+) -> tuple[int, int, int, int]:
+    """Uniformly fit (src_w, src_h) inside box; ground to bottom edge when contact_shadow is True."""
+    l_px, t_px, r_px, b_px = box
+    box_w, box_h = max(1, r_px - l_px), max(1, b_px - t_px)
+    scale = min(box_w / max(1, src_w), box_h / max(1, src_h))
+    fit_w = min(box_w, max(1, int(round(src_w * scale))))
+    fit_h = min(box_h, max(1, int(round(src_h * scale))))
+    paste_x = l_px + (box_w - fit_w) // 2
+    paste_y = (b_px - fit_h) if contact_shadow else (t_px + (box_h - fit_h) // 2)
+    return fit_w, fit_h, paste_x, paste_y
+
+
 def _resolve_canvas_geometry(
     layer: Image.Image,
     *,
@@ -348,8 +365,10 @@ def compose_onto_canvas(
         canvas = _make_backdrop(final_w, final_h, is_studio, bg_color)
 
     if resolved_box is not None:
-        l_px, t_px, r_px, b_px = resolved_box
-        rgba_layer = resize_rgba_premultiplied(rgba_layer, (r_px - l_px, b_px - t_px))
+        fit_w, fit_h, paste_x, paste_y = _fit_in_box(
+            rgba_layer.width, rgba_layer.height, resolved_box, contact_shadow
+        )
+        rgba_layer = resize_rgba_premultiplied(rgba_layer, (fit_w, fit_h))
 
     if contact_shadow:
         canvas = _draw_contact_shadow(
@@ -435,14 +454,24 @@ def compose_image_file(
     if resolved_box is not None:
         l_px, t_px, r_px, b_px = resolved_box
         box_w, box_h = r_px - l_px, b_px - t_px
-        layer = resize_rgba_premultiplied(layer, (box_w, box_h))
-        feather_sides = (l_px > 0, t_px > 0, r_px < final_w, b_px < final_h)
+        fit_w, fit_h, paste_x, paste_y = _fit_in_box(src_w, src_h, resolved_box, contact_shadow)
+        layer = resize_rgba_premultiplied(layer, (fit_w, fit_h))
+        feather_sides = (
+            paste_x > 0,
+            paste_y > 0,
+            paste_x + fit_w < final_w,
+            paste_y + fit_h < final_h,
+        )
         if diagnostics is not None:
             diagnostics["placement_box_px"] = [l_px, t_px, r_px, b_px]
-            src_ar = src_w / src_h
-            box_ar = box_w / box_h
-            if abs(src_ar - box_ar) / max(src_ar, box_ar) > 0.05:
-                diagnostics["aspect_mismatch"] = f"{src_w}x{src_h} -> {box_w}x{box_h}"
+            if abs(fit_w - box_w) > 1 or abs(fit_h - box_h) > 1:
+                if had_alpha:
+                    diagnostics["box_fit"] = (
+                        f"{fit_w}x{fit_h} in {box_w}x{box_h} box "
+                        "(use image_transform crop_box='@primary' to fit active alpha bounds)"
+                    )
+                else:
+                    diagnostics["box_fit"] = f"{fit_w}x{fit_h} in {box_w}x{box_h} box"
     elif isinstance(background, Image.Image):
         feather_sides = (
             paste_x > 0,

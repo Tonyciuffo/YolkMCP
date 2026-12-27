@@ -39,7 +39,7 @@ def image_compose(
         contact_shadow: Soft elliptical floor shadow.
         mask_path: Grayscale mask path multiplied with alpha.
         feather_px: Edge alpha feather px (>=0; smooth ramp on interior seams, 100% opaque inside).
-        placement_box: Target 'l,t,r,b' (px/0..1) on canvas; fits fg and feathers interior seams only (exclusive with ground_y/offset).
+        placement_box: Target 'l,t,r,b' (px/0..1) on canvas; fits fg uniformly (pre-crop RGBA via image_transform '@primary' to fill subject bounds) and feathers interior seams.
     """
     try:
         project_root_path = resolve_project_root(project_root)
@@ -116,11 +116,29 @@ def image_compose(
     except Exception as e:
         return tool_error(f"could not compose image: {e}")
 
+    compose_params: dict = {"background": bg_label}
+    if diagnostics.get("placement_box_px"):
+        compose_params["placement_box"] = diagnostics["placement_box_px"]
+    if diagnostics.get("placed_at"):
+        compose_params["placed_at"] = diagnostics["placed_at"]
+    if diagnostics.get("placed_size"):
+        compose_params["placed_size"] = diagnostics["placed_size"]
+    if ground_y > 0:
+        compose_params["ground_y"] = ground_y
+    if offset_x != 0 or offset_y != 0:
+        compose_params["offset"] = [offset_x, offset_y]
+    if feather_px > 0:
+        compose_params["feather_px"] = feather_px
+    if contact_shadow:
+        compose_params["contact_shadow"] = True
+    if resolved_mask is not None:
+        compose_params["mask"] = resolved_mask.name
+
     copy_seed_sidecar(
         source,
         destination,
         tool="image_compose",
-        extra={"width": out_w, "height": out_h},
+        extra={"width": out_w, "height": out_h, "params": compose_params},
         project_root=project_root_path,
     )
 
@@ -129,8 +147,8 @@ def image_compose(
         notes.append(f"alpha composited onto {bg_label}")
     if diagnostics.get("placement_box_px"):
         notes.append(f"placement_box: {diagnostics['placement_box_px']}")
-    if diagnostics.get("aspect_mismatch"):
-        notes.append(f"aspect_mismatch: {diagnostics['aspect_mismatch']}")
+    if diagnostics.get("box_fit"):
+        notes.append(f"box_fit: {diagnostics['box_fit']}")
     if resolved_mask is not None:
         notes.append(f"mask: {resolved_mask.name}")
     if feather_px > 0:

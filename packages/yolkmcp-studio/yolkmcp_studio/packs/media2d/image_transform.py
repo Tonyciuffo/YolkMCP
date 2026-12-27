@@ -99,11 +99,27 @@ def image_transform(
     except Exception as e:
         return tool_error(f"could not transform image: {e}")
 
+    transform_params: dict = {}
+    if crop_tuple is not None:
+        transform_params["crop_box"] = crop_box.strip()
+    if flip_norm:
+        transform_params["flip"] = flip_norm
+    if rotate_deg != 0.0:
+        transform_params["rotate_deg"] = rotate_deg
+    if scale != 1.0:
+        transform_params["scale"] = scale
+    if target_height > 0:
+        transform_params["target_height"] = target_height
+
+    extra: dict = {"width": out_w, "height": out_h}
+    if transform_params:
+        extra["params"] = transform_params
+
     copy_seed_sidecar(
         source,
         destination,
         tool="image_transform",
-        extra={"width": out_w, "height": out_h},
+        extra=extra,
         project_root=project_root_path,
     )
 
