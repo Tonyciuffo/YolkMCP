@@ -209,13 +209,17 @@ _VIDEO_TURNTABLE_SIZES = {
     PROP_TURNTABLE['view']: PROP_TURNTABLE['size'],
 }
 
-VIDEO_VIEW_SIZES = {
+_VIDEO_BASE_SIZES = {
     'default': (1280, 704),
     'landscape': (1280, 704),
     'portrait': (768, 1280),
     'square': (1024, 1024),
     **_VIDEO_TURNTABLE_SIZES,
-    **{f'{view}_draft': size for view, size in _VIDEO_TURNTABLE_SIZES.items()},
+}
+
+VIDEO_VIEW_SIZES = {
+    **_VIDEO_BASE_SIZES,
+    **{f'{view}_draft': size for view, size in _VIDEO_BASE_SIZES.items()},
 }
 
 
@@ -341,12 +345,14 @@ def get_asset_config(asset_type: str) -> dict:
 def resolve_registry_size(
     asset_type: str, view: str, width: int = 0, height: int = 0
 ) -> tuple[int, int]:
-    """Explicit positive size wins; 0 falls back to registry view_sizes (view -> scene -> default -> 1024x1024)."""
+    """Explicit positive size wins; 0 falls back to registry view_sizes (view -> base of *_draft -> scene -> default -> 1024x1024)."""
     if width > 0 and height > 0:
         return width, height
     sizes = get_asset_config(asset_type).get("view_sizes", {})
+    base_view = view[:-6] if view.endswith("_draft") else ""
     default_w, default_h = (
         sizes.get(view)
+        or (sizes.get(base_view) if base_view else None)
         or sizes.get("scene")
         or sizes.get("default")
         or (1024, 1024)

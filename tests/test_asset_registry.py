@@ -504,9 +504,13 @@ class TestResolveRegistrySizeAndVideoFormats:
         vid_sizes = get_asset_config("vid")["view_sizes"]
         assert vid_sizes is VIDEO_VIEW_SIZES
         assert vid_sizes["default"] == (1280, 704)
+        assert vid_sizes["default_draft"] == (1280, 704)
         assert vid_sizes["landscape"] == (1280, 704)
+        assert vid_sizes["landscape_draft"] == (1280, 704)
         assert vid_sizes["portrait"] == (768, 1280)
+        assert vid_sizes["portrait_draft"] == (768, 1280)
         assert vid_sizes["square"] == (1024, 1024)
+        assert vid_sizes["square_draft"] == (1024, 1024)
         assert vid_sizes["body_turntable"] == CHARACTER_TURNTABLE["size"]
         assert vid_sizes["body_turntable_draft"] == CHARACTER_TURNTABLE["size"]
         assert vid_sizes["prop_turntable"] == PROP_TURNTABLE["size"]
@@ -517,6 +521,7 @@ class TestResolveRegistrySizeAndVideoFormats:
     def test_resolve_registry_size_shared_for_images_grids_and_video(self):
         assert resolve_registry_size("char", "face_front_l", 0, 0) == (1024, 1024)
         assert resolve_registry_size("char", "body_front_l", 0, 0) == (768, 1280)
+        assert resolve_registry_size("char", "hero_pose_draft", 0, 0) == (768, 1280)
         assert resolve_registry_size("char", "face_grid", 0, 0) == (2048, 2048)
         assert resolve_registry_size("char", "body_grid", 0, 0) == (1536, 2560)
         assert resolve_registry_size("prop", "grid", 0, 0) == (2048, 2048)
@@ -527,4 +532,6 @@ class TestResolveRegistrySizeAndVideoFormats:
         assert resolve_registry_size("vid", "body_turntable_draft", 0, 0) == (768, 1280)
         assert resolve_registry_size("vid", "prop_turntable", 0, 0) == (1024, 1024)
         assert resolve_registry_size("vid", "portrait", 0, 0) == (768, 1280)
+        assert resolve_registry_size("vid", "portrait_draft", 0, 0) == (768, 1280)
+        assert resolve_registry_size("vid", "square_draft", 0, 0) == (1024, 1024)
         assert resolve_registry_size("vid", "body_turntable", 640, 384) == (640, 384)

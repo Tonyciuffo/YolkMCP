@@ -197,7 +197,7 @@ All pose and turntable tools share the top-down clockwise compass (camera at 6 o
   - `yunet_faces: int | None` from `detect_faces_count(rgb_np)` (`0, 1, 2, ...`, or `None` when either image dimension is `< 100 px` or YuNet fails — never fabricates a truthy value).
   - `landmarks`: `{nose_y, nose_visibility, eye_line_y, shoulder_y, hip_y, feet_y, body_span_y}` (normalized `[0..1]` y-coordinates filtered at `visibility >= 0.35`; `eye_line_y` is suppressed to `None` when `yunet_faces == 0` to prevent MediaPipe hair-mass hallucinations on rear views, while remaining measured when `yunet_faces is None`; `body_span_y = feet_y - nose_y`).
   - `angles`: `{z_scale, shoulder_yaw_degrees, hip_yaw_degrees, head_yaw_degrees, shoulder_turntable_deg, hip_turntable_deg, head_turntable_deg, pitch_deg, estimated_turntable_deg, turntable_source}`. When hips are visible (`hip_turntable_deg is not None`), `turntable_source` selects `"shoulders"` → `"hips"` → `"head"`; on close-ups without visible hips, it selects `"head"` → `"shoulders"` (`None` if no pair is visible). Multi-subject images expose subject `0` at top level and all detected subjects under `poses`.
-- **Read-Only Inspection vs Mutating `.seed` Persistence:** Both `analyze_pose` and `analyze_image` are **100% read-only and in-memory** (zero `.seed` reads or writes): `analyze_image` computes photographic telemetry (`sharpness`, `mean_brightness`, `contrast`) plus exact RGBA alpha `subject_bounds` via `measure_alpha_boxes` (`boxes_source: "alpha_mask"` on transparent RGBA; `subject_bounds: null`, `boxes_source: "none"`, `objects_count: 0` on opaque RGB/grayscale). Mutating image tools (`comfyui_engine`, `canvas_compose`, `canvas_slice`, `render_image_comfyui_removebg`, `image_compose`, `image_transform`) record `width`/`height` in output `.seed` sidecars without writing `bulk.boxes`, and `render_image_comfyui_removebg` never mutates the source `.seed`.
+- **Sidecar QA Persistence vs Read-Only Probes:** `analyze_pose`, `analyze_image`, `analyze_video`, and `compare_faces` never create new sidecars or touch `input/`/`tmp/`, while automatically merging lightweight scalar `qa.{pose,image,video,faces}` verdicts into already-existing `wip/*.seed` sidecars (cleared on re-render via `reset_qa=True`). `analyze_image` computes photographic telemetry (`sharpness`, `mean_brightness`, `contrast`) plus exact RGBA alpha `subject_bounds` via `measure_alpha_boxes` (`boxes_source: "alpha_mask"` on transparent RGBA; `subject_bounds: null`, `boxes_source: "none"`, `objects_count: 0` on opaque RGB/grayscale). Mutating image tools (`comfyui_engine`, `canvas_compose`, `canvas_slice`, `render_image_comfyui_removebg`, `image_compose`, `image_transform`) record `width`/`height` in output `.seed` sidecars without writing `bulk.boxes`, and `render_image_comfyui_removebg` never mutates the source `.seed`.
 
 ---
 
@@ -213,7 +213,7 @@ All pose and turntable tools share the top-down clockwise compass (camera at 6 o
 
 ---
 
-## 9. FLUX 3 Klein Latent-Space Inpainting (`render_image_comfyui_inpaint`)
+## 11. FLUX 3 Klein Latent-Space Inpainting (`render_image_comfyui_inpaint`)
 
 Measured on ComfyUI `0.47.0` (`NVIDIA GeForce RTX 3070`) with `workflows/inpaint_flux3.json` (`use_distilled=True`, `steps=16`, `cfg=1.0`, `denoise=1.0`, `feather_px=16`, `seed=42`) on the `1024×1024` ballroom plate (`char_edwige_ballroom.png`):
 
