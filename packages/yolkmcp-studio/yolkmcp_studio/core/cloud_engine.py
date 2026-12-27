@@ -274,6 +274,7 @@ def _persist_cloud_seed(
             cost=cost_val,
             prediction_id=prediction_id,
             extra=merged_extra or None,
+            reset_qa=True,
         )
     except Exception:
         pass
@@ -360,6 +361,8 @@ def execute_cloud_video_job(
     dim_suffix = f" ({w}x{h}, {frames}f @ {fps:g}fps)" if (w > 0 and h > 0 and frames > 0 and fps > 0) else (
         f" ({w}x{h})" if (w > 0 and h > 0) else ""
     )
+    if destination_path.is_file() and (frames <= 0 or w <= 0 or h <= 0 or destination_path.stat().st_size < 1024):
+        dim_suffix += " [WARN: empty/truncated video stream]"
     cost_val, cost_line = _parse_provider_cost(data, client.PROVIDER_LABEL)
     lines = [
         f"Video saved to: {destination_path}{dim_suffix}",

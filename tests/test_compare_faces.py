@@ -918,3 +918,81 @@ def test_compare_faces_normalizes_spaced_character_id_in_write_id_embedding(monk
     assert res["registered_biometrics"]["saved_to"] == "logs/char_elena_di_sparta.json"
     assert (tmp_path / "logs" / "char_elena_di_sparta.json").is_file()
 
+
+def test_compare_faces_emits_ltrb_box_and_face_delta(monkeypatch, tmp_path):
+    """compare_faces exposes candidate_face_box [l,t,r,b] and candidate-vs-ref face_delta."""
+    # Reference box: x=20, y=10, w=40, h=40 -> center (40, 30), ltrb [20, 10, 60, 50]
+    # Candidate box: x=40, y=30, w=80, h=80 -> center (80, 70), ltrb [40, 30, 120, 110]
+    ref_det = FakeDetector(_face_row(box=(20, 10, 40, 40))[None, :])
+    cand_det = FakeDetector(_face_row(box=(40, 30, 80, 80))[None, :])
+    dets = iter([ref_det, cand_det])
+    v1 = [1.0, 0.0] + [0.0] * 126
+    v2 = [1.0, 0.0] + [0.0] * 126
+    rec = FakeRecognizer([v1, v2])
+    monkeypatch.setattr(biometrics, "get_face_models", lambda: (next(dets), rec))
+    monkeypatch.setattr(cf, "resolve_project_image", lambda path, root: _Image((200, 200)))
+
+    res = json.loads(cf.compare_faces(
+        reference="wip/ref.png",
+        candidate="wip/cand.png",
+        project_root=str(tmp_path),
+    ))
+    assert res["reference"]["face_box_ltrb"] == [20, 10, 60, 50]
+    assert res["candidate"]["face_box_ltrb"] == [40, 30, 120, 110]
+    assert res["candidate_face_box"] == [40, 30, 120, 110]
+    assert res["face_delta"] == {"scale_ratio": 2.0, "center_offset_px": [40.0, 40.0]}
+
+
+def test_compare_faces_omits_face_delta_for_biometric_vector_reference(monkeypatch, tmp_path):
+    """When reference is a cached vector without a box, candidate_face_box stays present and face_delta is omitted."""
+    v1 = np.array([1.0, 0.0] + [0.0] * 126, dtype=np.float32)
+    save_character_biometric(tmp_path, "hero", "face_front_l", v1, source_path="wip/char_hero_face_front_l.png")
+    cand_det = FakeDetector(_face_row(box=(10, 20, 50, 60))[None, :])
+    rec = FakeRecognizer([v1])
+    monkeypatch.setattr(biometrics, "get_face_models", lambda: (cand_det, rec))
+    monkeypatch.setattr(cf, "resolve_project_image", lambda path, root: _Image((200, 200)))
+
+    res = json.loads(cf.compare_faces(
+        reference="hero",
+        candidate="wip/cand.png",
+        project_root=str(tmp_path),
+    ))
+    assert res["reference"]["face_box_ltrb"] is None
+    assert res["candidate_face_box"] == [10, 20, 60, 80]
+    assert "face_delta" not in res
+
+
+def test_compare_faces_persists_qa_faces_into_existing_wip_candidate_seed(monkeypatch, tmp_path):
+    """compare_faces writes lightweight qa.faces into existing wip/*.seed and skips input/."""
+    wip = tmp_path / "wip"
+    wip.mkdir(parents=True, exist_ok=True)
+    cand_file = wip / "char_hero_face_rear_r.png"
+    cand_file.write_bytes(b"png")
+    write_seed_sidecar_json(cand_file, 555, engine="comfyui")
+
+    inp = tmp_path / "input"
+    inp.mkdir(parents=True, exist_ok=True)
+    inp_file = inp / "cand_in.png"
+    inp_file.write_bytes(b"png")
+    write_seed_sidecar_json(inp_file, 111, engine="local")
+
+    v1 = np.array([1.0, 0.0] + [0.0] * 126, dtype=np.float32)
+    det_a = FakeDetector(_face_row(box=(10, 20, 40, 40))[None, :])
+    det_b = FakeDetector(_face_row(box=(10, 20, 40, 40))[None, :])
+    dets = iter([det_a, det_b])
+    rec = FakeRecognizer([v1, v1])
+    monkeypatch.setattr(biometrics, "get_face_models", lambda: (next(dets), rec))
+    monkeypatch.setattr(cf, "resolve_project_image", lambda path, root: _Image((200, 200)))
+
+    cf.compare_faces(reference="wip/ref.png", candidate="wip/char_hero_face_rear_r.png", project_root=str(tmp_path))
+    qa_faces = read_seed_sidecar(cand_file)["qa"]["faces"]
+    assert qa_faces["cosine"] == 1.0
+    assert qa_faces["reference"] == "wip/ref.png"
+    assert qa_faces["candidate_face_box"] == [10, 20, 50, 60]
+
+    dets2 = iter([FakeDetector(_face_row(box=(10, 20, 40, 40))[None, :]), FakeDetector(_face_row(box=(10, 20, 40, 40))[None, :])])
+    rec2 = FakeRecognizer([v1, v1])
+    monkeypatch.setattr(biometrics, "get_face_models", lambda: (next(dets2), rec2))
+    cf.compare_faces(reference="wip/ref.png", candidate="input/cand_in.png", project_root=str(tmp_path))
+    assert "qa" not in read_seed_sidecar(inp_file)
+

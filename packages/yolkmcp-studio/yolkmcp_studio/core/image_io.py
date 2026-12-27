@@ -1,6 +1,6 @@
 """Image source classification, URI/Base64/path decoding, data-URI encoding, and PDF raster optimization.
 
-Layer-1 transport module depending only on `image_transform_ops.has_transparency`.
+Layer-1 pure-PIL image transport, transparency, palette, and physical telemetry module.
 """
 from __future__ import annotations
 
@@ -12,9 +12,9 @@ import mimetypes
 import urllib.error
 import urllib.request
 from pathlib import Path
-from typing import Union
+from typing import Any, Union
 
-from PIL import Image, ImageOps
+from PIL import Image, ImageOps, ImageStat
 
 from yolkmcp.core.source_utils import (
     SOURCE_BLOB,
@@ -31,6 +31,31 @@ from yolkmcp.core.source_utils import (
 logger = logging.getLogger(__name__)
 
 _PDF_RASTER_EXTS = {".png", ".jpg", ".jpeg", ".webp", ".bmp", ".tif", ".tiff"}
+FLAT_STD_THRESHOLD = 3.0
+
+
+def measure_image_stats(path: str | Path) -> dict[str, Any] | None:
+    """Measure basic pure-PIL physical image telemetry (`width`, `height`, `luma`, `std`, `flat`)."""
+    p = Path(path)
+    if not p.is_file():
+        return None
+    try:
+        with Image.open(p) as im:
+            w, h = im.size
+            if w <= 0 or h <= 0:
+                return None
+            stat = ImageStat.Stat(im.convert("L"))
+            luma = round(float(stat.mean[0]), 1)
+            std = round(float(stat.stddev[0]), 1)
+        return {
+            "width": int(w),
+            "height": int(h),
+            "luma": luma,
+            "std": std,
+            "flat": bool(std < FLAT_STD_THRESHOLD),
+        }
+    except Exception:
+        return None
 
 
 def has_transparency(img: Image.Image) -> bool:

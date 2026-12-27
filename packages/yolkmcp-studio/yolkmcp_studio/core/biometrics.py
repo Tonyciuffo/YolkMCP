@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 import json
+import math
 from pathlib import Path
 import re
 import threading
@@ -112,6 +113,36 @@ def why_faces_empty(count: int) -> str:
     return f"{count} detected, none at least {MIN_FACE}px"
 
 
+def xywh_to_ltrb(box_xywh: list[int] | None) -> list[int] | None:
+    """Convert `[x, y, w, h]` face box into `[l, t, r, b]` matching inpaint/transform tools."""
+    if not box_xywh or len(box_xywh) != 4:
+        return None
+    x, y, w, h = (int(v) for v in box_xywh)
+    return [x, y, x + w, y + h]
+
+
+def compute_face_delta(
+    ref_xywh: list[int] | None,
+    cand_xywh: list[int] | None,
+) -> dict[str, Any] | None:
+    """Compute candidate-vs-reference face scale ratio and center offset in pixels."""
+    if not ref_xywh or not cand_xywh or len(ref_xywh) != 4 or len(cand_xywh) != 4:
+        return None
+    rx, ry, rw, rh = (float(v) for v in ref_xywh)
+    cx, cy, cw, ch = (float(v) for v in cand_xywh)
+    if rw <= 0 or rh <= 0 or cw <= 0 or ch <= 0:
+        return None
+    scale_ratio = round(math.sqrt((cw * ch) / (rw * rh)), 3)
+    center_offset_px = [
+        round((cx + cw / 2.0) - (rx + rw / 2.0), 1),
+        round((cy + ch / 2.0) - (ry + rh / 2.0), 1),
+    ]
+    return {
+        "scale_ratio": scale_ratio,
+        "center_offset_px": center_offset_px,
+    }
+
+
 def resolve_face_input(
     value: str,
     project_root: Path,
@@ -133,6 +164,7 @@ def resolve_face_input(
                 "state_file": bio_meta.get("state_file"),
                 "faces_detected": 1,
                 "face_box_xywh": None,
+                "face_box_ltrb": None,
             },
             False,
             None,
@@ -156,6 +188,7 @@ def resolve_face_input(
                         "view": sc_meta.get("view"),
                         "faces_detected": 1,
                         "face_box_xywh": None,
+                        "face_box_ltrb": None,
                     },
                     True,
                     None,
@@ -179,7 +212,12 @@ def resolve_face_input(
     return (
         faces,
         count,
-        {"source_type": "image", "faces_detected": count, "face_box_xywh": faces[0][1]},
+        {
+            "source_type": "image",
+            "faces_detected": count,
+            "face_box_xywh": faces[0][1],
+            "face_box_ltrb": xywh_to_ltrb(faces[0][1]),
+        },
         True,
         None,
     )

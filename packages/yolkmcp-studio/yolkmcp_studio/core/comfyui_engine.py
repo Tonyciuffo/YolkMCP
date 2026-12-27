@@ -137,6 +137,7 @@ def write_seed_sidecar(
     seed: int | None,
     tool: str = "",
     metadata: dict[str, Any] | None = None,
+    reset_qa: bool = False,
 ) -> Path | None:
     """Write the seed and optional reproducibility metadata beside the media in the .seed JSON sidecar."""
     extra = _clean_repro_metadata(metadata)
@@ -144,25 +145,8 @@ def write_seed_sidecar(
         return None
     from yolkmcp.core.io_manager import write_seed_sidecar_json
     return write_seed_sidecar_json(
-        destination_path, seed=seed, engine="comfyui", tool=tool, cost=0.0, extra=extra
+        destination_path, seed=seed, engine="comfyui", tool=tool, cost=0.0, extra=extra, reset_qa=reset_qa
     )
-
-
-def _measure_media_dimensions(path: str | Path, asset_type: str) -> tuple[int, int]:
-    """Return factual (width, height) pixels for an image or video on disk, else (0, 0)."""
-    p = Path(path)
-    if not p.is_file():
-        return 0, 0
-    try:
-        if asset_type == "video":
-            from yolkmcp_studio.core.video_utils import probe_video_dimensions
-            return probe_video_dimensions(p)
-        from PIL import Image
-        with Image.open(p) as im:
-            w, h = im.size
-        return (int(w), int(h)) if w > 0 and h > 0 else (0, 0)
-    except Exception:
-        return 0, 0
 
 
 # ==========================================
@@ -184,7 +168,7 @@ def execute_comfy_workflow(
             tool_error(f"Workflow graph has dangling links: {', '.join(dangling)}"), seed
         )
 
-    write_seed_sidecar(destination_path, seed, tool=tool, metadata=metadata)
+    write_seed_sidecar(destination_path, seed, tool=tool, metadata=metadata, reset_qa=True)
 
     if not comfyui_client.is_healthy():
         return with_seed(
@@ -222,10 +206,21 @@ def execute_comfy_workflow(
         dim_suffix = ""
         if asset_type == "image":
             from yolkmcp.core.io_manager import write_seed_sidecar_json
-            w, h = _measure_media_dimensions(destination_path, asset_type)
-            if w > 0 and h > 0:
-                write_seed_sidecar_json(destination_path, extra={"width": w, "height": h})
-                dim_suffix = f" ({w}x{h})"
+            from yolkmcp_studio.core.image_io import measure_image_stats
+            stats = measure_image_stats(destination_path)
+            if stats is not None:
+                w, h = stats["width"], stats["height"]
+                write_seed_sidecar_json(
+                    destination_path,
+                    extra={
+                        "width": w,
+                        "height": h,
+                        "qa": {"image": {"luma": stats["luma"], "std": stats["std"]}},
+                    },
+                )
+                dim_suffix = f" ({w}x{h}, luma={stats['luma']}, std={stats['std']})"
+                if stats["flat"]:
+                    dim_suffix += " [WARN: flat/blank output]"
         elif asset_type == "video":
             from yolkmcp.core.io_manager import write_seed_sidecar_json
             try:
@@ -244,9 +239,9 @@ def execute_comfy_workflow(
                     dim_suffix = f" ({w}x{h}, {frames}f @ {fps:g}fps)"
                 else:
                     dim_suffix = f" ({w}x{h})"
-        else:
-            w, h = _measure_media_dimensions(destination_path, asset_type)
-            dim_suffix = f" ({w}x{h})" if w > 0 and h > 0 else ""
+            dest_p = Path(destination_path)
+            if dest_p.is_file() and (frames <= 0 or w <= 0 or h <= 0 or dest_p.stat().st_size < 1024):
+                dim_suffix += " [WARN: empty/truncated video stream]"
         return with_seed(f"Render completed. Saved to: {destination_path}{dim_suffix}", seed)
     except (TimeoutError, RuntimeError) as e:
         return with_seed(tool_error(str(e)), seed)

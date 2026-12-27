@@ -677,3 +677,20 @@ def test_conform_video_stream_flip_validation_errors(tmp_path: Path):
 
     with pytest.raises(ValueError, match="Unsupported flip"):
         conform_video_stream(src, dest, mode="encode", flip="x")
+
+
+def test_analyze_video_persists_qa_video_into_existing_wip_seed(tmp_path: Path):
+    import json
+    from yolkmcp.core.io_manager import read_seed_sidecar, write_seed_sidecar_json
+    from yolkmcp_studio.packs.video.analyze_video import analyze_video
+
+    src = tmp_path / "wip" / "vid_qa_clip.mp4"
+    _create_orbit_video(src, fps=24.0, frames=12)
+    write_seed_sidecar_json(src, 321, engine="comfyui")
+
+    out = json.loads(analyze_video("wip/vid_qa_clip.mp4", project_root=str(tmp_path)))
+    assert out["status"] == "success"
+    qa_video = read_seed_sidecar(src)["qa"]["video"]
+    assert qa_video["gap_count"] == out["cadence"]["gap_count"]
+    assert qa_video["duplicate_count"] == out["cadence"]["duplicate_count"]
+    assert "motion_spike_peak" in qa_video

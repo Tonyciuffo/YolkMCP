@@ -14,7 +14,7 @@ from yolkmcp_studio.core import biometrics
 from yolkmcp_studio.core.asset_checker import normalize_asset_name
 from yolkmcp_studio.core.asset_registry import CHARACTER_ANCHOR_VIEW
 from yolkmcp.core.errors import tool_error
-from yolkmcp.core.io_manager import resolve_project_root
+from yolkmcp.core.io_manager import record_sidecar_qa, resolve_project_root
 from yolkmcp_studio.core.image_io import resolve_project_image
 from yolkmcp.core.mcp_instance import mcp
 
@@ -119,5 +119,24 @@ def compare_faces(
     }
     if registration_result:
         result["registered_biometrics"] = registration_result
+    if cand_payload.get("face_box_ltrb") is not None:
+        result["candidate_face_box"] = cand_payload["face_box_ltrb"]
+    face_delta = biometrics.compute_face_delta(
+        ref_payload.get("face_box_xywh"),
+        cand_payload.get("face_box_xywh"),
+    )
+    if face_delta is not None:
+        result["face_delta"] = face_delta
+    if candidate and candidate != reference:
+        record_sidecar_qa(
+            candidate,
+            project_root_path,
+            "faces",
+            {
+                "cosine": result["cosine"],
+                "reference": reference,
+                "candidate_face_box": result.get("candidate_face_box"),
+            },
+        )
 
     return json.dumps(result)

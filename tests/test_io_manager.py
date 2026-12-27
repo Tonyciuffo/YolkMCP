@@ -144,10 +144,11 @@ def test_seed_template_canonical_key_order_and_frontmatter_symmetry():
         "references",
         "params",
         "lineage",
+        "qa",
         "bulk",
     ]
     assert list(raw.keys()) == expected_top
-    assert list(raw["bulk"].keys()) == ["prompt", "boxes", "pose", "biometrics"]
+    assert list(raw["bulk"].keys()) == ["prompt", "biometrics"]
 
     # 1:1 symmetry with 00-frontmatter.json -> metadata keys
     fm_meta_keys = list(_canonical_frontmatter("hero")["metadata"].keys())
@@ -178,8 +179,7 @@ def test_seed_sidecar_json_operations_ordering_resolution_lineage_and_bulk(tmp_p
             "grid_seed": 777777,
             "grid_source": "char_subject_face_grid.png",
             "prompt": "Studio portrait 85mm",
-            "boxes": {"source": "studio_bg_diff", "objects": []},
-            "pose": {"orientation": "three_quarter"},
+            "qa": {"image": {"luma": 118.2, "std": 46.1}},
             "biometrics": {"vector": [1.0, 0.0]},
         },
     )
@@ -203,6 +203,7 @@ def test_seed_sidecar_json_operations_ordering_resolution_lineage_and_bulk(tmp_p
         "params",
         "custom_extra",
         "lineage",
+        "qa",
         "bulk",
     ]
     assert keys[-1] == "bulk"
@@ -211,11 +212,57 @@ def test_seed_sidecar_json_operations_ordering_resolution_lineage_and_bulk(tmp_p
         "grid_seed": 777777,
         "grid_source": "char_subject_face_grid.png",
     }
-    assert list(data["bulk"].keys()) == ["prompt", "boxes", "pose", "biometrics"]
+    assert data["qa"] == {"image": {"luma": 118.2, "std": 46.1}}
+    assert list(data["bulk"].keys()) == ["prompt", "biometrics"]
     assert data["bulk"]["prompt"] == "Studio portrait 85mm"
     assert get_sidecar_bulk(data, "prompt") == "Studio portrait 85mm"
-    assert get_sidecar_bulk(data, "pose") == {"orientation": "three_quarter"}
     assert data["lineage"]["grid_seed"] == 777777
+
+    # Deep-merge preserves sibling qa sections and merges within a section
+    write_seed_sidecar_json(
+        img_file,
+        extra={
+            "qa": {
+                "image": {"sharpness": 123.4},
+                "pose": {"estimated_turntable_deg": 45.0, "delta_deg": 0.0},
+            }
+        },
+    )
+    merged = read_seed_sidecar(img_file)
+    assert merged["qa"]["image"] == {"luma": 118.2, "std": 46.1, "sharpness": 123.4}
+    assert merged["qa"]["pose"] == {"estimated_turntable_deg": 45.0, "delta_deg": 0.0}
+
+    # reset_qa=True clears prior qa sections cleanly
+    write_seed_sidecar_json(img_file, 810002, extra={"qa": {"image": {"luma": 90.0, "std": 30.0}}}, reset_qa=True)
+    reset_data = read_seed_sidecar(img_file)
+    assert reset_data["qa"] == {"image": {"luma": 90.0, "std": 30.0}}
+
+    # record_sidecar_qa writes only to existing wip/*.seed (never creates sidecars or touches input/tmp/URLs)
+    from yolkmcp.core.io_manager import record_sidecar_qa, sidecar_path
+
+    assert record_sidecar_qa(img_file, tmp_path, "faces", {"cosine": 0.81, "reference": "elena"}) is not None
+    assert read_seed_sidecar(img_file)["qa"]["faces"] == {"cosine": 0.81, "reference": "elena"}
+
+    no_sc = wip / "untracked.png"
+    no_sc.write_bytes(b"x")
+    assert record_sidecar_qa(no_sc, tmp_path, "image", {"luma": 10.0}) is None
+    assert not sidecar_path(no_sc).exists()
+
+    inp = tmp_path / "input"
+    inp.mkdir(parents=True, exist_ok=True)
+    inp_img = inp / "ref.png"
+    inp_img.write_bytes(b"x")
+    write_seed_sidecar_json(inp_img, 123)
+    assert record_sidecar_qa(inp_img, tmp_path, "image", {"luma": 10.0}) is None
+    assert "qa" not in read_seed_sidecar(inp_img)
+
+    tmp_dir = tmp_path / "tmp"
+    tmp_dir.mkdir(parents=True, exist_ok=True)
+    tmp_img = tmp_dir / "scratch.png"
+    tmp_img.write_bytes(b"x")
+    write_seed_sidecar_json(tmp_img, 123)
+    assert record_sidecar_qa(tmp_img, tmp_path, "image", {"luma": 10.0}) is None
+    assert record_sidecar_qa("https://example.com/a.png", tmp_path, "image", {"luma": 10.0}) is None
 
     # Negative seed preserved
     img_neg = wip / "char_subject_body_34_l.png"

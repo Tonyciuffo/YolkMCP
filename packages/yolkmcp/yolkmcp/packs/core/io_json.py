@@ -26,7 +26,7 @@ def io_read_json(
     Args:
         source_path: JSON path inside project_root or template name (e.g. 'seed_template.json').
         project_root: Project root path. REQUIRED.
-        keys: Optional CSV keys/dot-paths (e.g. 'engine,seed,resolution,bulk.pose').
+        keys: Optional CSV keys/dot-paths (e.g. 'engine,seed,resolution,qa.pose').
         list_keys: Return lightweight key-structure summary instead of values.
     """
     try:

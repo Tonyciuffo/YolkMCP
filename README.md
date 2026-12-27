@@ -160,7 +160,7 @@ yolkmcp serve --strict --packs all
 
 ### Surface Budget & Context Sizing
 
-`tests/test_surface.py` meters the full MCP surface (`cl100k_base`): **32 tools · 225 parameters · 4,509 docstring tokens** (ceiling `8,192`) · **9,541 full-schema wire tokens** (`FULL_SCHEMA_TOKEN_CEILING = 9,600`), while guarding `packages/*/packs/<pack>/*.py` as thin dispatchers (`<= 3` helpers and `<= min(400, 90 + 90 * n_tools)` lines) and enforcing a policy-agnostic server.
+`tests/test_surface.py` meters the full MCP surface (`cl100k_base`): **32 tools · 226 parameters · 4,509 docstring tokens** (ceiling `8,192`) · **9,541 full-schema wire tokens** (`FULL_SCHEMA_TOKEN_CEILING = 9,600`), while guarding `packages/*/packs/<pack>/*.py` as thin dispatchers (`<= 3` helpers and `<= min(400, 90 + 90 * n_tools)` lines) and enforcing a policy-agnostic server.
 
 | Tool Module Group | Tools | Parameters | Docstring Ceiling |
 |---|---:|---:|---:|
@@ -168,7 +168,7 @@ yolkmcp serve --strict --packs all
 | `comfyui_video_render.py` | 4 | 49 | ≤ 1,000 |
 | `cloud_video_render.py` | 2 | 26 | ≤ 1,000 |
 | Other `23` tool modules (`io_json.py` = 2; remaining `22` = 1 each) | 24 | 126 | — |
-| **Total (`4,509` measured)** | **32** | **225** | **≤ 8,192** |
+| **Total (`4,509` measured)** | **32** | **226** | **≤ 8,192** |
 
 > **Context Size Note:** Set model context (`max_seq_len` / `truncation_length`) to at least **32,768** (32k), or **65,536** (64k) for multi-turn storyboard generation and revisions.
 
@@ -232,15 +232,15 @@ Local ComfyUI video tools require an explicit non-empty `prompt`, default to `wi
 ### 6. Read-Only Single-Asset Telemetry (`analyze_`, 4 tools)
 | Tool | Description |
 |------|-------------|
-| `analyze_image` | Strictly read-only, in-memory JSON photographic telemetry (`sharpness`, `mean_brightness`, `contrast`) + exact RGBA alpha `subject_bounds` (`boxes_source="alpha_mask"`; `subject_bounds: null`, `boxes_source: "none"`, `objects_count: 0` on opaque RGB/grayscale; zero `.seed` reads/writes; emits `objects` only when `objects_count > 1`) |
-| `analyze_pose` | Read-only MediaPipe Pose landmark y-coordinates (`nose_y`, `nose_visibility`, `eye_line_y`, `shoulder_y`, `hip_y`, `feet_y`, `body_span_y`), YuNet `yunet_faces` count (`int \| None`), signed yaw/pitch, and continuous top-down clockwise turntable degrees (`shoulder/hip/head_turntable_deg`, `estimated_turntable_deg`, `turntable_source`); writes no `.seed` sidecar |
-| `analyze_video` | Read-only stream metadata (`width`, `height`, `fps`, `frame_count`, `duration_s`, `file_size_bytes`, `aspect_ratio`), inter-frame cadence (`motion_spike_peak`, `gap_count`, `gap_events`, `duplicate_count`), and unconditional `loop_closure` (`seam_ncc`, `closure_mad`, `closure_step_px`) |
+| `analyze_image` | In-memory JSON photographic telemetry (`sharpness`, `mean_brightness`, `contrast`) + exact RGBA alpha `subject_bounds` (`boxes_source="alpha_mask"`; `subject_bounds: null`, `boxes_source: "none"`, `objects_count: 0` on opaque RGB/grayscale; merges lightweight `qa.image` into existing `wip/*.seed`; emits `objects` only when `objects_count > 1`) |
+| `analyze_pose` | MediaPipe Pose landmark y-coordinates (`nose_y`, `nose_visibility`, `eye_line_y`, `shoulder_y`, `hip_y`, `feet_y`, `body_span_y`), YuNet `yunet_faces` count (`int \| None`), signed yaw/pitch, and continuous top-down clockwise turntable degrees (`shoulder/hip/head_turntable_deg`, `estimated_turntable_deg`, `turntable_source`), plus optional `target_deg` returning signed `delta_deg` in `(-180, 180]`; merges lightweight `qa.pose` into existing `wip/*.seed` |
+| `analyze_video` | Stream metadata (`width`, `height`, `fps`, `frame_count`, `duration_s`, `file_size_bytes`, `aspect_ratio`), inter-frame cadence (`motion_spike_peak`, `gap_count`, `gap_events`, `duplicate_count`), and unconditional `loop_closure` (`seam_ncc`, `closure_mad`, `closure_step_px`); merges lightweight `qa.video` into existing `wip/*.seed` |
 | `analyze_pdf` | PDF page count, page dimensions (pt), image placements (drawn pt/mm, `source_px`, `stretched`), text character count, and optional `contains` search |
 
 ### 7. Pairwise Comparison (`compare_`, 2 tools)
 | Tool | Description |
 |------|-------------|
-| `compare_faces` | 128-d SFace cosine similarity (`0.0..1.0`) via OpenCV YuNet + SFace: both `reference` and `candidate` resolve image paths, registered character IDs (`'elena'`, `'elena:face_front_l'`, `'logs/char_elena.json'`), or cached `.seed` sidecar vectors (`read_id_embedding=True`, zero OpenCV); `write_id_embedding` (`'name'` or `'name:view'`, default view `'face_front_l'` via `CHARACTER_ANCHOR_VIEW`) persists `bulk.biometrics` to `wip/*.seed` and pointer to `logs/char_{name}.json` |
+| `compare_faces` | 128-d SFace cosine similarity (`0.0..1.0`) via OpenCV YuNet + SFace: both `reference` and `candidate` resolve image paths, registered character IDs (`'elena'`, `'elena:face_front_l'`, `'logs/char_elena.json'`), or cached `.seed` sidecar vectors (`read_id_embedding=True`, zero OpenCV); emits `candidate_face_box` (`[l,t,r,b]`) and `face_delta` (`scale_ratio`, `center_offset_px`) when available and merges lightweight `qa.faces` into existing candidate `wip/*.seed`; `write_id_embedding` (`'name'` or `'name:view'`, default view `'face_front_l'` via `CHARACTER_ANCHOR_VIEW`) persists `bulk.biometrics` to `wip/*.seed` and pointer to `logs/char_{name}.json` |
 | `compare_images` | Structural similarity (`ncc`), pixel difference (`mad_luma`, `mad_rgb`), and luminance statistics (`sample_size=256`, optional `region=""` supporting explicit `'l,t,r,b'` on opaque RGB/any image or RGBA symbolic `@primary` / `@subject+margin%` on transparent local images) |
 
 ### 8. Documents & Prompt Enhancement (`doc_`, 4 tools · `prompt_`, 1 tool)

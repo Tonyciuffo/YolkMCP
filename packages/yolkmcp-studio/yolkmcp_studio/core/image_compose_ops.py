@@ -13,7 +13,8 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
 from yolkmcp_studio.core.asset_registry import NAMED_BACKGROUNDS, NEUTRAL_BACKGROUND
-from yolkmcp_studio.core.image_transform_ops import ALPHA_THRESHOLD, has_transparency, resize_rgba_premultiplied
+from yolkmcp_studio.core.image_io import has_transparency
+from yolkmcp_studio.core.image_transform_ops import ALPHA_THRESHOLD, resize_rgba_premultiplied
 
 
 def make_studio_backdrop(width: int, height: int, top_luma: int = 124, bottom_luma: int = 148) -> Image.Image:

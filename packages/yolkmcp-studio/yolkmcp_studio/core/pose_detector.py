@@ -201,7 +201,17 @@ def evaluate_landmark_pose(
     }
 
 
-def analyze_pose_image(image) -> dict:
+def compute_turntable_delta_deg(measured_deg: float | None, target_deg: float | None) -> float | None:
+    """Return signed angular delta (measured - target) wrapped into (-180, 180], or None."""
+    if measured_deg is None or target_deg is None:
+        return None
+    diff = (float(measured_deg) - float(target_deg) + 180.0) % 360.0 - 180.0
+    if abs(diff + 180.0) < 1e-9:
+        diff = 180.0
+    return round(diff, 2)
+
+
+def analyze_pose_image(image, target_deg: float | None = None) -> dict:
     """Run MediaPipe PoseLandmarker and YuNet face count on a PIL image (read-only)."""
     import mediapipe as mp
 
@@ -221,7 +231,7 @@ def analyze_pose_image(image) -> dict:
         face_geometry = None
     detected_count = len(detection_result.pose_landmarks) if detection_result.pose_landmarks else 0
     if detected_count == 0:
-        return {
+        res = {
             "status": "success",
             "landmarks_detected": False,
             "subjects_detected": 0,
@@ -250,6 +260,11 @@ def analyze_pose_image(image) -> dict:
                 "turntable_source": None,
             },
         }
+        if target_deg is not None:
+            norm_target = round(float(target_deg) % 360.0, 2)
+            res["angles"]["target_deg"] = norm_target
+            res["angles"]["delta_deg"] = compute_turntable_delta_deg(None, norm_target)
+        return res
 
     all_poses = [
         {"id": p_idx, "landmarks_count": len(lm), **evaluate_landmark_pose(lm, yunet_faces=yunet_faces)}
@@ -266,6 +281,12 @@ def analyze_pose_image(image) -> dict:
         "landmarks": primary["landmarks"],
         "angles": primary["angles"],
     }
+    if target_deg is not None:
+        norm_target = round(float(target_deg) % 360.0, 2)
+        res["angles"]["target_deg"] = norm_target
+        res["angles"]["delta_deg"] = compute_turntable_delta_deg(
+            res["angles"]["estimated_turntable_deg"], norm_target
+        )
     if detected_count > 1:
         res["poses"] = all_poses
     return res

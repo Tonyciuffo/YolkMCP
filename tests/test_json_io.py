@@ -26,9 +26,9 @@ class TestIoReadJsonSurgical:
             assert list(data.keys()) == [
                 "file", "tool", "engine", "seed", "resolution", "prediction_id",
                 "cost", "width", "height", "frames", "fps", "workflow",
-                "references", "params", "lineage", "bulk",
+                "references", "params", "lineage", "qa", "bulk",
             ]
-            assert list(data["bulk"].keys()) == ["prompt", "boxes", "pose", "biometrics"]
+            assert list(data["bulk"].keys()) == ["prompt", "biometrics"]
 
         # 2. .opencode/templates/ overrides server TEMPLATES_DIR on read-only lookup
         proj_tmpl = tmp_path / ".opencode" / "templates" / "seed_template.json"
@@ -60,9 +60,11 @@ class TestIoReadJsonSurgical:
             "seed": 424242,
             "resolution": "768x1280",
             "lineage": {"grid_seed": 111111, "grid_source": "char_hero_body_grid.png"},
+            "qa": {
+                "pose": {"estimated_turntable_deg": 60.0, "delta_deg": 0.0},
+            },
             "bulk": {
-                "prompt": "Full-body portrait at 60 degrees",
-                "pose": {"orientation": "three_quarter", "estimated_turntable_deg": 60.0},
+                "prompt": "Hero standing on grey",
                 "biometrics": {"vector": [0.1] * 128},
             },
         }
@@ -72,7 +74,7 @@ class TestIoReadJsonSurgical:
             io_read_json(
                 "wip/char_hero_body_34_l.seed",
                 project_root=str(tmp_path),
-                keys="engine, seed, resolution, lineage.grid_seed, bulk.pose, nonexistent.key",
+                keys="engine, seed, resolution, lineage.grid_seed, qa.pose, nonexistent.key",
             )
         )
         assert out == {
@@ -80,20 +82,20 @@ class TestIoReadJsonSurgical:
             "seed": 424242,
             "resolution": "768x1280",
             "lineage.grid_seed": 111111,
-            "bulk.pose": {"orientation": "three_quarter", "estimated_turntable_deg": 60.0},
+            "qa.pose": {"estimated_turntable_deg": 60.0, "delta_deg": 0.0},
             "_missing": ["nonexistent.key"],
         }
 
-        # Bare bulk fallback ('pose', 'prompt') reads from bulk transparently
+        # Bare bulk fallback ('prompt') reads from bulk transparently
         bare = json.loads(
             io_read_json(
                 "wip/char_hero_body_34_l.seed",
                 project_root=str(tmp_path),
-                keys="pose,prompt",
+                keys="prompt,biometrics",
             )
         )
-        assert bare["pose"] == seed_payload["bulk"]["pose"]
         assert bare["prompt"] == seed_payload["bulk"]["prompt"]
+        assert bare["biometrics"] == seed_payload["bulk"]["biometrics"]
         assert "_missing" not in bare
 
     def test_list_keys_schema_summary_without_heavy_payload(self, tmp_path):

@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Any
 
 from yolkmcp.core.install_paths import get_pack_data_dirs, get_protected_server_dirs
+from yolkmcp.core.source_utils import SOURCE_PATH_OR_BASE64, classify_source
 from yolkmcp.core.load_config import (
     TEMPLATES_DIR,
     WORKFLOWS_DIR,
@@ -36,9 +37,10 @@ _DEFAULT_SEED_TOP_KEYS = (
     "references",
     "params",
     "lineage",
+    "qa",
     "bulk",
 )
-_DEFAULT_SEED_BULK_KEYS = ("prompt", "boxes", "pose", "biometrics")
+_DEFAULT_SEED_BULK_KEYS = ("prompt", "biometrics")
 _LINEAGE_KEYS = frozenset({"grid_seed", "grid_source", "previous_seed"})
 _ZERO_OMIT_KEYS = frozenset({"width", "height", "frames", "fps"})
 
@@ -83,7 +85,7 @@ def read_project_env_key(project_root: str | Path, key_name: str) -> str:
     """Read key_name strictly from {resolve_project_root(project_root)}/.env, or '' if absent.
 
     Ignores blank and '#' comment lines, strips optional matching outer quotes, and never
-    falls back to SERVER_ROOT/.env or process environment.
+    falls back to server/.env or process environment.
     """
     root = resolve_project_root(project_root)
     key = (key_name or "").strip()
@@ -255,19 +257,41 @@ def _is_empty_template_value(key: str, val: Any) -> bool:
     return val == "" or val == {} or val == []
 
 
+def _merge_qa_mapping(dst: dict[str, Any], src: dict[str, Any]) -> None:
+    """Deep-merge lightweight QA sections (`image`, `pose`, `faces`, `video`) into `dst`."""
+    for sub, val in src.items():
+        if isinstance(val, dict):
+            cleaned = {k: v for k, v in val.items() if v is not None}
+            if not cleaned:
+                continue
+            existing_sub = dst.get(sub)
+            if isinstance(existing_sub, dict):
+                existing_sub.update(cleaned)
+            else:
+                dst[sub] = cleaned
+        elif val is not None:
+            dst[sub] = val
+
+
 def _ingest_sidecar_mapping(
     mapping: dict[str, Any],
     top: dict[str, Any],
     lineage: dict[str, Any],
+    qa: dict[str, Any],
     bulk: dict[str, Any],
     bulk_keys_set: frozenset[str],
+    *,
+    skip_qa: bool = False,
 ) -> None:
-    """Route keys from a sidecar or extra dict into top / lineage / bulk buckets."""
+    """Route keys from a sidecar or extra dict into top / lineage / qa / bulk buckets."""
     for k, v in mapping.items():
         if k == "bulk" and isinstance(v, dict):
             bulk.update(v)
         elif k == "lineage" and isinstance(v, dict):
             lineage.update(v)
+        elif k == "qa" and isinstance(v, dict):
+            if not skip_qa:
+                _merge_qa_mapping(qa, v)
         elif k in bulk_keys_set:
             bulk[k] = v
         elif k in _LINEAGE_KEYS:
@@ -285,6 +309,7 @@ def write_seed_sidecar_json(
     cost: float | None = None,
     prediction_id: str = "",
     extra: dict[str, Any] | None = None,
+    reset_qa: bool = False,
 ) -> Path | None:
     """Create or merge fields into the unified structured JSON .seed sidecar next to media_path."""
     p = Path(media_path)
@@ -299,10 +324,11 @@ def write_seed_sidecar_json(
 
     top: dict[str, Any] = {}
     lineage: dict[str, Any] = {}
+    qa: dict[str, Any] = {}
     bulk: dict[str, Any] = {}
 
     if existing:
-        _ingest_sidecar_mapping(existing, top, lineage, bulk, bulk_keys_set)
+        _ingest_sidecar_mapping(existing, top, lineage, qa, bulk, bulk_keys_set, skip_qa=reset_qa)
 
     top["file"] = p.name if p.suffix != ".seed" else p.with_suffix("").name
     if seed is not None:
@@ -316,7 +342,7 @@ def write_seed_sidecar_json(
     if prediction_id:
         top["prediction_id"] = prediction_id
     if extra:
-        _ingest_sidecar_mapping(extra, top, lineage, bulk, bulk_keys_set)
+        _ingest_sidecar_mapping(extra, top, lineage, qa, bulk, bulk_keys_set)
 
     w_val = top.get("width")
     h_val = top.get("height")
@@ -332,7 +358,7 @@ def write_seed_sidecar_json(
 
     ordered: dict[str, Any] = {}
     for k in top_keys:
-        if k in ("lineage", "bulk") or k not in top:
+        if k in ("lineage", "qa", "bulk") or k not in top:
             continue
         val = top[k]
         if _is_empty_template_value(k, val):
@@ -340,13 +366,17 @@ def write_seed_sidecar_json(
         ordered[k] = val
 
     for k, val in top.items():
-        if k in top_keys_set or k in ("lineage", "bulk"):
+        if k in top_keys_set or k in ("lineage", "qa", "bulk"):
             continue
         ordered[k] = val
 
     clean_lineage = {k: v for k, v in lineage.items() if v is not None and v != ""}
     if clean_lineage:
         ordered["lineage"] = clean_lineage
+
+    clean_qa = {k: v for k, v in qa.items() if v is not None and v != {} and v != ""}
+    if clean_qa:
+        ordered["qa"] = clean_qa
 
     clean_bulk: dict[str, Any] = {}
     for bk in bulk_keys:
@@ -368,6 +398,37 @@ def write_seed_sidecar_json(
     sc.parent.mkdir(parents=True, exist_ok=True)
     sc.write_text(json.dumps(ordered, ensure_ascii=False, indent=2), encoding="utf-8")
     return sc
+
+
+def record_sidecar_qa(
+    source_path: str | Path,
+    project_root: str | Path,
+    section: str,
+    payload: dict[str, Any],
+) -> Path | None:
+    """Merge a lightweight QA verdict into an already-existing `wip/*.seed` sidecar.
+
+    Never creates new sidecars and never writes outside `{project_root}/wip/`.
+    """
+    if not section or not isinstance(payload, dict):
+        return None
+    clean_payload = {k: v for k, v in payload.items() if v is not None}
+    if not clean_payload:
+        return None
+    raw_src = str(source_path or "").strip()
+    if not raw_src or classify_source(raw_src) != SOURCE_PATH_OR_BASE64:
+        return None
+    try:
+        root = resolve_project_root(project_root)
+        resolved = resolve_path(raw_src, root, is_file=True)
+    except (FileNotFoundError, ValueError):
+        return None
+    wip_dir = (root / "wip").resolve()
+    if not resolved.is_relative_to(wip_dir):
+        return None
+    if not sidecar_path(resolved).is_file():
+        return None
+    return write_seed_sidecar_json(resolved, extra={"qa": {section: clean_payload}})
 
 
 def copy_seed_sidecar(

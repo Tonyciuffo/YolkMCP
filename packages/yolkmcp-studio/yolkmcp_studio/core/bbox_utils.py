@@ -15,7 +15,8 @@ import cv2
 import numpy as np
 from PIL import Image
 
-from yolkmcp_studio.core.image_transform_ops import ALPHA_THRESHOLD, has_transparency
+from yolkmcp_studio.core.image_io import has_transparency
+from yolkmcp_studio.core.image_transform_ops import ALPHA_THRESHOLD
 
 
 def parse_box_coords(

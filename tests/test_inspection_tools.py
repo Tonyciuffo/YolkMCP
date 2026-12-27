@@ -953,3 +953,89 @@ class TestCalculateNcc:
         mismatched = np.arange(50, dtype=np.uint8).reshape((5, 10))
         assert calculate_ncc(varied, mismatched) is None
 
+
+class TestAnalyzePoseTargetDeg:
+    @pytest.mark.parametrize(
+        ("measured", "target", "expected"),
+        [
+            (135.0, 135.0, 0.0),
+            (112.5, 135.0, -22.5),
+            (160.0, 135.0, 25.0),
+            (5.0, 355.0, 10.0),
+            (355.0, 5.0, -10.0),
+            (180.0, 0.0, 180.0),
+            (0.0, 180.0, 180.0),
+            (None, 135.0, None),
+            (135.0, None, None),
+        ],
+    )
+    def test_compute_turntable_delta_deg(self, measured, target, expected):
+        assert pose_detector.compute_turntable_delta_deg(measured, target) == expected
+
+    def test_analyze_pose_tool_target_deg_and_validation(self, tmp_path, monkeypatch):
+        img_path = tmp_path / "p.png"
+        Image.new("RGB", (64, 64), (120, 120, 120)).save(img_path)
+
+        monkeypatch.setattr(
+            pose_detector,
+            "get_pose_detector",
+            lambda: type("_D", (), {"detect": lambda _self, _mp: type("_R", (), {"pose_landmarks": [_make_pose_landmarks(shoulder_deg=115.0, hip_deg=115.0, head_deg=115.0)]})()})(),
+        )
+        monkeypatch.setattr(pose_detector, "detect_faces_count", lambda _arr: 1)
+
+        base = json.loads(pose_mod.analyze_pose(str(img_path), project_root=str(tmp_path)))
+        assert "target_deg" not in base["angles"]
+        assert "delta_deg" not in base["angles"]
+
+        targeted = json.loads(pose_mod.analyze_pose(str(img_path), project_root=str(tmp_path), target_deg=135.0))
+        assert targeted["angles"]["target_deg"] == 135.0
+        assert targeted["angles"]["delta_deg"] == pytest.approx(
+            pose_detector.compute_turntable_delta_deg(targeted["angles"]["estimated_turntable_deg"], 135.0),
+            abs=0.01,
+        )
+
+        # No landmarks detected -> delta_deg is None when target_deg is passed
+        monkeypatch.setattr(
+            pose_detector,
+            "get_pose_detector",
+            lambda: type("_D", (), {"detect": lambda _self, _mp: type("_R", (), {"pose_landmarks": []})()})(),
+        )
+        empty = json.loads(pose_mod.analyze_pose(str(img_path), project_root=str(tmp_path), target_deg=365.0))
+        assert empty["angles"]["target_deg"] == 5.0
+        assert empty["angles"]["delta_deg"] is None
+
+        # Non-finite target_deg rejected loudly
+        assert pose_mod.analyze_pose(str(img_path), project_root=str(tmp_path), target_deg=float("nan")).startswith("Error:")
+        assert pose_mod.analyze_pose(str(img_path), project_root=str(tmp_path), target_deg=float("inf")).startswith("Error:")
+
+    def test_analyze_image_and_pose_persist_qa_into_existing_wip_seed(self, tmp_path, monkeypatch):
+        from yolkmcp.core.io_manager import read_seed_sidecar, sidecar_path, write_seed_sidecar_json
+
+        wip = tmp_path / "wip"
+        wip.mkdir(parents=True, exist_ok=True)
+        img_path = wip / "char_qa_test.png"
+        ramp = np.tile(np.linspace(0, 255, 64, dtype=np.uint8), (64, 1))
+        Image.fromarray(np.stack([ramp, ramp, ramp], axis=2), mode="RGB").save(img_path)
+        write_seed_sidecar_json(img_path, 999, engine="comfyui")
+
+        analyze_image_mod.analyze_image("wip/char_qa_test.png", project_root=str(tmp_path))
+        qa_img = read_seed_sidecar(img_path)["qa"]["image"]
+        assert "luma" in qa_img and "std" in qa_img and "sharpness" in qa_img
+
+        monkeypatch.setattr(
+            pose_detector,
+            "get_pose_detector",
+            lambda: type("_D", (), {"detect": lambda _self, _mp: type("_R", (), {"pose_landmarks": [_make_pose_landmarks(shoulder_deg=115.0, hip_deg=115.0, head_deg=115.0)]})()})(),
+        )
+        monkeypatch.setattr(pose_detector, "detect_faces_count", lambda _arr: 1)
+        pose_mod.analyze_pose("wip/char_qa_test.png", project_root=str(tmp_path), target_deg=135.0)
+        qa_pose = read_seed_sidecar(img_path)["qa"]["pose"]
+        assert qa_pose["target_deg"] == 135.0
+        assert "delta_deg" in qa_pose and qa_pose["yunet_faces"] == 1
+
+        # Image without existing .seed is left untouched
+        no_sc = wip / "no_seed.png"
+        Image.new("RGB", (32, 32), (80, 80, 80)).save(no_sc)
+        analyze_image_mod.analyze_image("wip/no_seed.png", project_root=str(tmp_path))
+        assert not sidecar_path(no_sc).exists()
+

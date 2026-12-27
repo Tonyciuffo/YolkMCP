@@ -2,8 +2,8 @@
 HTML builders for character sheets, locations, props, and storyboards.
 
 Parses the Markdown the templates emit and produces styled HTML using templates.
-Internal infrastructure in yolkmcp.core/ — consumed by tools/doc_md_to_html.py and
-kept out of tools/ so the tools/ package contains only @mcp.tool() modules.
+Internal infrastructure in yolkmcp_studio.core/ — consumed by yolkmcp_studio.packs/docs/doc_md_to_html.py
+and kept out of packs/ so pack directories contain only @mcp.tool() modules.
 """
 
 import re

@@ -319,12 +319,12 @@ def test_character_pipeline_full_chain_wiring(tmp_path, monkeypatch):
     assert "orientation" not in pose_data
     assert "framing" not in pose_data
 
-    # analyze_pose is 100% read-only: .seed sidecar is untouched with width/height and no bulk.boxes/bulk.pose
+    # analyze_pose persists lightweight qa.pose into existing wip/*.seed without bulk.boxes/bulk.pose
     seed_data_body = read_seed_sidecar(body_front_l_png)
-    assert seed_data_body == seed_before_pose
-    assert seed_data_body["width"] == 768
-    assert seed_data_body["height"] == 1280
+    assert seed_data_body["width"] == seed_before_pose["width"] == 768
+    assert seed_data_body["height"] == seed_before_pose["height"] == 1280
     assert seed_data_body["resolution"] == "768x1280"
+    assert seed_data_body["qa"]["pose"]["estimated_turntable_deg"] == pose_data["angles"]["estimated_turntable_deg"]
     assert get_sidecar_bulk(seed_data_body, "boxes") is None
     assert get_sidecar_bulk(seed_data_body, "pose") is None
 
@@ -345,7 +345,7 @@ def test_character_pipeline_full_chain_wiring(tmp_path, monkeypatch):
 
     # Verify source .seed was never mutated by removebg, and stk_*.seed records dimensions without bulk.boxes
     seed_after_cutout = read_seed_sidecar(body_front_l_png)
-    assert seed_after_cutout == seed_before_pose
+    assert seed_after_cutout == seed_data_body
     stk_seed = read_seed_sidecar(tmp_path / "wip" / "stk_pilot_body_front_l.png")
     assert stk_seed["width"] == 768
     assert stk_seed["height"] == 1280

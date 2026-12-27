@@ -808,6 +808,25 @@ class TestCloudClientsHttpAndStatus:
         assert down["status"] == "down" and "ATLASCLOUD_API_KEY" in down["error"]
 
         assert cloud_status(project_root="", provider="higgsfield").startswith("Error:")
+
+    def test_cloud_video_warns_on_truncated_download(self, tmp_path, monkeypatch):
+        from yolkmcp_studio.core import cloud_engine
+
+        (tmp_path / ".env").write_text("ATLASCLOUD_API_KEY=ac-key\n", encoding="utf-8")
+        monkeypatch.setattr(atlascloud_client, "submit", lambda _p, _pr: "pred-tiny")
+        monkeypatch.setattr(atlascloud_client, "wait", lambda _id, _pr: {"outputs": ["https://cdn.x/tiny.mp4"]})
+        monkeypatch.setattr(atlascloud_client, "download", lambda _url, dest: Path(dest).write_bytes(b"bad"))
+        out = cloud_engine.execute_cloud_video_job(
+            payload={"prompt": "test"},
+            name="tiny",
+            view="",
+            project_root=tmp_path,
+            prediction_id="",
+            force=True,
+            settings_summary="test",
+            provider="atlascloud",
+        )
+        assert "[WARN: empty/truncated video stream]" in out
         assert cloud_status(project_root=str(tmp_path), provider="nope").startswith("Error:")
         assert cloud_status(project_root=str(tmp_path), provider="higgsfield", days=0).startswith("Error:")
         assert cloud_status(project_root=str(tmp_path), provider="higgsfield", days=91).startswith("Error:")

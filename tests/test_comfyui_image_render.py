@@ -85,13 +85,16 @@ class TestExecuteComfyWorkflowTransport:
 
         def _write_png(_info, destination_path):
             Path(destination_path).parent.mkdir(parents=True, exist_ok=True)
-            Image.new("RGB", (64, 32), (10, 20, 30)).save(destination_path)
+            ramp = np.tile(np.linspace(0, 255, 64, dtype=np.uint8), (32, 1))
+            rgb = np.stack([ramp, ramp, ramp], axis=2)
+            Image.fromarray(rgb, mode="RGB").save(destination_path)
 
         monkeypatch.setattr(comfyui_client, "download_image", _write_png)
         out = comfyui_render.execute_comfy_workflow(
             self.WF, str(dest), 42, tool="render_image_comfyui_krea2"
         )
-        assert out == f"Render completed. Saved to: {dest} (64x32) (Seed: 42)"
+        assert out.startswith(f"Render completed. Saved to: {dest} (64x32, luma=")
+        assert "std=" in out and "[WARN" not in out and out.endswith("(Seed: 42)")
         meta = read_seed_sidecar(dest)
         assert meta["seed"] == 42
         assert meta["engine"] == "comfyui"
@@ -99,7 +102,68 @@ class TestExecuteComfyWorkflowTransport:
         assert meta["width"] == 64
         assert meta["height"] == 32
         assert meta["resolution"] == "64x32"
+        assert meta["qa"]["image"]["luma"] > 100
+        assert meta["qa"]["image"]["std"] > 50
         assert "boxes" not in meta.get("bulk", {})
+        assert "telemetry" not in meta
+
+    def test_rerender_clears_stale_qa_sections(self, monkeypatch, tmp_path):
+        from yolkmcp.core.io_manager import write_seed_sidecar_json
+
+        _healthy_client(monkeypatch)
+        dest = tmp_path / "wip" / "char_rerender.png"
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        write_seed_sidecar_json(
+            dest,
+            1,
+            engine="comfyui",
+            extra={"qa": {"faces": {"cosine": 0.42}, "pose": {"delta_deg": -15.0}}},
+        )
+
+        def _write_png(_info, destination_path):
+            ramp = np.tile(np.linspace(0, 255, 32, dtype=np.uint8), (32, 1))
+            rgb = np.stack([ramp, ramp, ramp], axis=2)
+            Image.fromarray(rgb, mode="RGB").save(destination_path)
+
+        monkeypatch.setattr(comfyui_client, "download_image", _write_png)
+        comfyui_render.execute_comfy_workflow(
+            self.WF, str(dest), 2, tool="render_image_comfyui_flux3"
+        )
+        meta = read_seed_sidecar(dest)
+        assert "faces" not in meta["qa"]
+        assert "pose" not in meta["qa"]
+        assert "image" in meta["qa"]
+
+    def test_flat_image_emits_warn_flag_and_records_telemetry(self, monkeypatch, tmp_path):
+        _healthy_client(monkeypatch)
+        dest = tmp_path / "wip" / "img_blank.png"
+
+        def _write_blank(_info, destination_path):
+            Path(destination_path).parent.mkdir(parents=True, exist_ok=True)
+            Image.new("RGB", (64, 32), (0, 0, 0)).save(destination_path)
+
+        monkeypatch.setattr(comfyui_client, "download_image", _write_blank)
+        out = comfyui_render.execute_comfy_workflow(
+            self.WF, str(dest), 7, tool="render_image_comfyui_flux3"
+        )
+        assert "(64x32, luma=0.0, std=0.0) [WARN: flat/blank output] (Seed: 7)" in out
+        meta = read_seed_sidecar(dest)
+        assert meta["qa"]["image"] == {"luma": 0.0, "std": 0.0}
+
+    def test_truncated_video_emits_warn_flag(self, monkeypatch, tmp_path):
+        _healthy_client(monkeypatch)
+        dest = tmp_path / "wip" / "vid_tiny.mp4"
+
+        def _write_tiny(_info, destination_path):
+            p = Path(destination_path)
+            p.parent.mkdir(parents=True, exist_ok=True)
+            p.write_bytes(b"bad")
+
+        monkeypatch.setattr(comfyui_client, "download_image", _write_tiny)
+        out = comfyui_render.execute_comfy_workflow(
+            self.WF, str(dest), 11, asset_type="video", tool="render_video_comfyui_ltx25_a2v"
+        )
+        assert "[WARN: empty/truncated video stream]" in out
 
     def test_healthy_video_path_appends_dimensions_and_writes_tool_sidecar(self, monkeypatch, tmp_path):
         _healthy_client(monkeypatch)

@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 
 from yolkmcp.core.errors import tool_error
-from yolkmcp.core.io_manager import normalize_posix, resolve_path, resolve_project_root
+from yolkmcp.core.io_manager import normalize_posix, record_sidecar_qa, resolve_path, resolve_project_root
 from yolkmcp.core.mcp_instance import mcp
 from yolkmcp_studio.core.video_utils import analyze_sequence_cadence, probe_video_info
 
@@ -38,6 +38,17 @@ def analyze_video(source_path: str, project_root: str) -> str:
 
     duration_s = round(frame_count / fps, 3) if fps > 0 else 0.0
     aspect_ratio = round(width / height, 3) if height > 0 else 0.0
+    record_sidecar_qa(
+        source_path,
+        project_root_path,
+        "video",
+        {
+            "motion_spike_peak": cadence.get("motion_spike_peak"),
+            "gap_count": cadence.get("gap_count"),
+            "duplicate_count": cadence.get("duplicate_count"),
+            "seam_ncc": (cadence.get("loop_closure") or {}).get("seam_ncc"),
+        },
+    )
 
     return json.dumps({
         "status": "success",

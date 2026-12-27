@@ -209,7 +209,11 @@ class TestCorePackSplit:
         for path in sorted(CORE.glob("*.py")):
             for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
                 if re.match(r"\s*(from|import)\s+(yolkmcp\.packs|yolkmcp_studio)\b", line):
-                    offenders.append(f"{path.name}:{number}")
+                    offenders.append(f"core/{path.name}:{number}")
+        for path in sorted(STUDIO_CORE.glob("*.py")):
+            for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+                if re.match(r"\s*(from|import)\s+(yolkmcp\.packs|yolkmcp_studio\.packs)\b", line):
+                    offenders.append(f"studio_core/{path.name}:{number}")
         assert not offenders, f"core imports packs/studio: {offenders}"
 
     def test_asset_registry_stays_in_studio_core(self):

@@ -17,6 +17,7 @@ from yolkmcp_studio.core.edit_comfyui_workflow import edit_flux3_inpaint_workflo
 from yolkmcp.core.errors import tool_error
 from yolkmcp_studio.core.sheet_io import build_path
 from yolkmcp_studio.core.image_compose_ops import crop_image_to_size, prepare_inpaint_inputs
+from yolkmcp_studio.core.image_io import measure_image_stats
 from yolkmcp.core.io_manager import (
     normalize_reference_paths,
     resolve_path,
@@ -169,8 +170,11 @@ def render_image_comfyui_inpaint(
 
     if prep["padded"] and Path(destination_path).is_file():
         crop_image_to_size(Path(destination_path), orig_w, orig_h)
-        write_seed_sidecar_json(destination_path, extra={"width": orig_w, "height": orig_h})
-        result = result.replace(f"({pad_w}x{pad_h})", f"({orig_w}x{orig_h})")
+        stats = measure_image_stats(destination_path)
+        crop_extra = {"width": orig_w, "height": orig_h}
+        if stats is not None: crop_extra["qa"] = {"image": {"luma": stats["luma"], "std": stats["std"]}}
+        write_seed_sidecar_json(destination_path, extra=crop_extra)
+        result = result.replace(f"({pad_w}x{pad_h}", f"({orig_w}x{orig_h}")
 
     mask_label = f"box {prep['mask_box_px']}" if prep["mask_box_px"] is not None else f"file {mask_path.strip()}"
     return f"{result}\nMask: {prep['mask_coverage_pct']}% ({mask_label}), feather={feather_px}px, denoise={denoise}"

@@ -2,7 +2,7 @@
 
 Owns all node-level patching, dynamic node addition/removal, link inspection,
 and temporal schedule / frame-grid helpers for FLUX 3, Krea2, LTX-2.5, and
-MiniMax H3 workflow JSONs. Never imports from `tools/`.
+MiniMax H3 workflow JSONs. Never imports from `yolkmcp_studio.packs`.
 """
 from __future__ import annotations
 

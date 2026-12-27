@@ -4,9 +4,9 @@ import cv2
 
 from yolkmcp_studio.core.bbox_utils import format_subject_bounds, measure_alpha_boxes
 from yolkmcp.core.errors import tool_error
-from yolkmcp_studio.core.image_transform_ops import ALPHA_THRESHOLD, has_transparency
-from yolkmcp.core.io_manager import resolve_project_root
-from yolkmcp_studio.core.image_io import resolve_project_image
+from yolkmcp_studio.core.image_io import has_transparency, resolve_project_image
+from yolkmcp_studio.core.image_transform_ops import ALPHA_THRESHOLD
+from yolkmcp.core.io_manager import record_sidecar_qa, resolve_project_root
 from yolkmcp.core.mcp_instance import mcp
 
 
@@ -79,6 +79,16 @@ def analyze_image(source_path: str, project_root: str) -> str:
         }
         if objects_count > 1:
             payload["objects"] = objects_list
+        record_sidecar_qa(
+            source_path,
+            project_root_path,
+            "image",
+            {
+                "luma": round(mean_brightness, 1),
+                "std": round(contrast, 1),
+                "sharpness": round(sharpness, 2),
+            },
+        )
         return json.dumps(payload)
 
     except Exception as e:

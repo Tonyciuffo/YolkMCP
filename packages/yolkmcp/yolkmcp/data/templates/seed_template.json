@@ -14,10 +14,9 @@
   "references": [],
   "params": {},
   "lineage": {},
+  "qa": {},
   "bulk": {
     "prompt": "",
-    "boxes": {},
-    "pose": {},
     "biometrics": {}
   }
 }

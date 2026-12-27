@@ -15,7 +15,7 @@ Counting convention, declared because without it the number means nothing:
   same function that strips indentation and docstring quoting, so the token count
   follows the code rather than the file's whitespace layout.
 
-Measured at this commit: 32 tools, 225 parameters, 4509 docstring tokens.
+Measured at this commit: 32 tools, 226 parameters, 4509 docstring tokens.
 """
 
 import ast
@@ -38,7 +38,7 @@ ENCODING = "cl100k_base"
 # Pinned counts. Growth is the thing that needs a decision, so these are exact rather
 # than a ceiling: adding a tool or a parameter is a deliberate act that bumps the number.
 EXPECTED_TOOLS = 32
-EXPECTED_PARAMS = 225
+EXPECTED_PARAMS = 226
 
 # Ceiling, not a count: prose is edited constantly, and a docstring rewrite should not
 # fail the suite. Measured is 4509; ceiling is 8192.
