@@ -44,19 +44,30 @@
             border: 1px solid #000;
         }
 
+        .scene-head {
+            width: 100%;
+            border-collapse: collapse;
+            border-bottom: 1px solid #000;
+        }
+
+        .scene-head td {
+            width: auto;
+            border: none;
+            padding: 1.2mm 2mm 1mm 2mm;
+            vertical-align: middle;
+        }
+
         .scene-number {
             font-weight: bold;
             font-size: 8pt;
             text-align: left;
-            padding: 1.5mm 2mm 1mm 2mm;
-            border-bottom: 1px solid #000;
         }
 
         .seed-tag {
-            float: right;
             font-weight: normal;
             font-size: 7pt;
             color: #555;
+            text-align: right;
         }
 
         .vignette-img {
@@ -69,7 +80,6 @@
             margin: 0 auto;
             max-width: 100%;
             max-height: 127px;
-            object-fit: contain;
         }
 
         .vignette-info {
@@ -134,7 +144,7 @@
         <tr>
             <td>
                 <div class="vignette">
-                    <div class="scene-number">Scene {{scene_num_1}}<span class="seed-tag">Seed: {{seed_1}}</span></div>
+                    <table class="scene-head"><tr><td class="scene-number">Scene {{scene_num_1}}</td><td class="seed-tag" align="right">Seed: {{seed_1}}</td></tr></table>
                     <div class="vignette-img"><img src="{{img_1}}" width="226" height="127" /></div>
                     <div class="vignette-info">
                         <div class="scene-meta"><span class="field-label">Subjects:</span> {{subjects_1}}</div>
@@ -147,7 +157,7 @@
             </td>
             <td>
                 <div class="vignette">
-                    <div class="scene-number">Scene {{scene_num_2}}<span class="seed-tag">Seed: {{seed_2}}</span></div>
+                    <table class="scene-head"><tr><td class="scene-number">Scene {{scene_num_2}}</td><td class="seed-tag" align="right">Seed: {{seed_2}}</td></tr></table>
                     <div class="vignette-img"><img src="{{img_2}}" width="226" height="127" /></div>
                     <div class="vignette-info">
                         <div class="scene-meta"><span class="field-label">Subjects:</span> {{subjects_2}}</div>
@@ -160,7 +170,7 @@
             </td>
             <td>
                 <div class="vignette">
-                    <div class="scene-number">Scene {{scene_num_3}}<span class="seed-tag">Seed: {{seed_3}}</span></div>
+                    <table class="scene-head"><tr><td class="scene-number">Scene {{scene_num_3}}</td><td class="seed-tag" align="right">Seed: {{seed_3}}</td></tr></table>
                     <div class="vignette-img"><img src="{{img_3}}" width="226" height="127" /></div>
                     <div class="vignette-info">
                         <div class="scene-meta"><span class="field-label">Subjects:</span> {{subjects_3}}</div>
@@ -181,7 +191,7 @@
         <tr>
             <td>
                 <div class="vignette">
-                    <div class="scene-number">Scene {{scene_num_4}}<span class="seed-tag">Seed: {{seed_4}}</span></div>
+                    <table class="scene-head"><tr><td class="scene-number">Scene {{scene_num_4}}</td><td class="seed-tag" align="right">Seed: {{seed_4}}</td></tr></table>
                     <div class="vignette-img"><img src="{{img_4}}" width="226" height="127" /></div>
                     <div class="vignette-info">
                         <div class="scene-meta"><span class="field-label">Subjects:</span> {{subjects_4}}</div>
@@ -194,7 +204,7 @@
             </td>
             <td>
                 <div class="vignette">
-                    <div class="scene-number">Scene {{scene_num_5}}<span class="seed-tag">Seed: {{seed_5}}</span></div>
+                    <table class="scene-head"><tr><td class="scene-number">Scene {{scene_num_5}}</td><td class="seed-tag" align="right">Seed: {{seed_5}}</td></tr></table>
                     <div class="vignette-img"><img src="{{img_5}}" width="226" height="127" /></div>
                     <div class="vignette-info">
                         <div class="scene-meta"><span class="field-label">Subjects:</span> {{subjects_5}}</div>
@@ -207,7 +217,7 @@
             </td>
             <td>
                 <div class="vignette">
-                    <div class="scene-number">Scene {{scene_num_6}}<span class="seed-tag">Seed: {{seed_6}}</span></div>
+                    <table class="scene-head"><tr><td class="scene-number">Scene {{scene_num_6}}</td><td class="seed-tag" align="right">Seed: {{seed_6}}</td></tr></table>
                     <div class="vignette-img"><img src="{{img_6}}" width="226" height="127" /></div>
                     <div class="vignette-info">
                         <div class="scene-meta"><span class="field-label">Subjects:</span> {{subjects_6}}</div>

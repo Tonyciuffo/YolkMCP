@@ -488,6 +488,10 @@ def test_storyboard_empty_slots():
     assert '<img src=""' not in html
     assert not any("empty <img src>" in w for w in warnings)
     assert not any("unfilled placeholders" in w for w in warnings)
+    assert "float: right" not in html
+    assert "object-fit:" not in html
+    assert html.count('class="scene-head"') == 2
+    assert html.count('style="visibility: hidden;"') == 4
 
 
 class TestDocLayoutHtml:

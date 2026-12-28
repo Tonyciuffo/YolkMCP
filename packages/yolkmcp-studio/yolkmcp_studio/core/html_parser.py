@@ -459,7 +459,7 @@ def build_storyboard_html(md_text: str, template_content: str, project_root: Pat
         # Clear any unused slots for this page (e.g., if page has < 6 scenes)
         for i in range(len(page_scenes) + 1, 7):
             page_html = re.sub(
-                rf'<td>\s*<div class="vignette">\s*<div class="scene-number">Scene \{{{{scene_num_{i}\}}}}[\s\S]*?</td>',
+                rf'<td>\s*<div class="vignette">(?:(?!<div class="vignette">)[\s\S])*?Scene \{{{{scene_num_{i}\}}}}(?:(?!<div class="vignette">)[\s\S])*?</div>\s*</div>\s*</td>',
                 '<td><div class="vignette" style="visibility: hidden;"></div></td>',
                 page_html,
             )
