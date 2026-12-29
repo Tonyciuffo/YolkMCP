@@ -28,7 +28,7 @@ comfyui:
       max_attempts: 180
     video:
       poll_interval: 10
-      max_attempts: 180
+      max_attempts: 240
 
 # Optional per-machine overrides. When omitted/commented, YolkMCP uses bundled read-only
 # templates/workflows and the OS user cache directory for vision model weights.

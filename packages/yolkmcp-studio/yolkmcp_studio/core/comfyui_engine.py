@@ -200,6 +200,7 @@ def execute_comfy_workflow(
         )
 
     w, h = 0, 0
+    timed_out = False
     try:
         image_info = comfyui_client.poll_result(prompt_id, asset_type=asset_type)
         comfyui_client.download_image(image_info, destination_path)
@@ -243,17 +244,28 @@ def execute_comfy_workflow(
             if dest_p.is_file() and (frames <= 0 or w <= 0 or h <= 0 or dest_p.stat().st_size < 1024):
                 dim_suffix += " [WARN: empty/truncated video stream]"
         return with_seed(f"Render completed. Saved to: {destination_path}{dim_suffix}", seed)
-    except (TimeoutError, RuntimeError) as e:
+    except TimeoutError as e:
+        timed_out = True
+        return with_seed(tool_error(str(e)), seed)
+    except RuntimeError as e:
         return with_seed(tool_error(str(e)), seed)
     except urllib.error.URLError as e:
         return with_seed(
             tool_error(f"ComfyUI download failed: {type(e).__name__}: {e}"), seed
         )
     finally:
-        policy = comfyui_client.resolve_unload_policy(active_cfg)
-        if (
-            policy == "always"
-            or (policy in ("video", "heavy") and asset_type == "video")
-            or (policy == "heavy" and (w * h) >= comfyui_client.HEAVY_RENDER_MIN_PIXELS)
-        ):
-            comfyui_client.free_memory()
+        if not timed_out:
+            policy = comfyui_client.resolve_unload_policy(active_cfg)
+            job_pixels = w * h
+            if job_pixels == 0 and isinstance(metadata, dict) and isinstance(metadata.get("params"), dict):
+                params = metadata["params"]
+                try:
+                    job_pixels = int(params.get("width") or 0) * int(params.get("height") or 0)
+                except (TypeError, ValueError):
+                    job_pixels = 0
+            if (
+                policy == "always"
+                or (policy in ("video", "heavy") and asset_type == "video")
+                or (policy == "heavy" and job_pixels >= comfyui_client.HEAVY_RENDER_MIN_PIXELS)
+            ):
+                comfyui_client.free_memory()

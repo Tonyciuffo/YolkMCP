@@ -148,18 +148,38 @@ class TestExecuteComfyWorkflowUnloadPolicy:
         assert out.startswith("Render completed.")
         assert len(calls) == expected
 
-    @pytest.mark.parametrize("fail_at", ["poll_runtime", "poll_timeout", "download_url"])
+    @pytest.mark.parametrize("fail_at", ["poll_runtime", "download_url"])
     def test_post_submit_failures_still_unload_in_finally(self, monkeypatch, tmp_path, fail_at):
         calls = _mock_workflow_pipeline(monkeypatch, "video")
         if fail_at == "poll_runtime":
             monkeypatch.setattr(comfyui_client, "poll_result", lambda *_a, **_k: (_ for _ in ()).throw(RuntimeError("OOM")))
-        elif fail_at == "poll_timeout":
-            monkeypatch.setattr(comfyui_client, "poll_result", lambda *_a, **_k: (_ for _ in ()).throw(TimeoutError("timeout")))
         else:
             monkeypatch.setattr(comfyui_client, "download_image", lambda *_a, **_k: (_ for _ in ()).throw(urllib.error.URLError("reset")))
         out = comfyui_engine.execute_comfy_workflow(self.WF, str(tmp_path / "wip" / "fail.mp4"), seed=42, asset_type="video")
         assert out.startswith("Error:")
         assert len(calls) == 1
+
+    @pytest.mark.parametrize("policy", ["video", "always"])
+    def test_poll_timeout_skips_free_memory_while_job_is_running(self, monkeypatch, tmp_path, policy):
+        calls = _mock_workflow_pipeline(monkeypatch, policy)
+        monkeypatch.setattr(comfyui_client, "poll_result", lambda *_a, **_k: (_ for _ in ()).throw(TimeoutError("timeout")))
+        out = comfyui_engine.execute_comfy_workflow(self.WF, str(tmp_path / "wip" / "timeout.mp4"), seed=42, asset_type="video")
+        assert out.startswith("Error:")
+        assert calls == []
+
+    @pytest.mark.parametrize("width,height,expected", [(2048, 2048, 1), (1024, 1024, 0)])
+    def test_heavy_policy_uses_metadata_params_fallback_on_runtime_error(self, monkeypatch, tmp_path, width, height, expected):
+        calls = _mock_workflow_pipeline(monkeypatch, "heavy")
+        monkeypatch.setattr(comfyui_client, "poll_result", lambda *_a, **_k: (_ for _ in ()).throw(RuntimeError("OOM")))
+        out = comfyui_engine.execute_comfy_workflow(
+            self.WF,
+            str(tmp_path / "wip" / "heavy_err.png"),
+            seed=42,
+            asset_type="image",
+            metadata={"params": {"width": width, "height": height}},
+        )
+        assert out.startswith("Error:")
+        assert len(calls) == expected
 
     @pytest.mark.parametrize("stage", ["health", "queue_busy", "submit_error"])
     def test_pre_submit_failures_never_call_free_memory(self, monkeypatch, tmp_path, stage):

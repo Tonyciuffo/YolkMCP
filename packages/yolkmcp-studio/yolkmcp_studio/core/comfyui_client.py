@@ -44,7 +44,7 @@ def get_poll_profiles() -> dict[str, tuple[int | float, int]]:
         timeout_cfg = {}
     return {
         "image": _read_poll_profile(timeout_cfg, "image", (5, 180)),
-        "video": _read_poll_profile(timeout_cfg, "video", (10, 180)),
+        "video": _read_poll_profile(timeout_cfg, "video", (10, 240)),
     }
 
 

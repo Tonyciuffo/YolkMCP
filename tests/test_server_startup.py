@@ -451,7 +451,7 @@ class TestOpenCodeConfig:
 
         mcp_srv = data.get("mcp", {}).get("servers", {}).get("YolkMCP", {})
         assert mcp_srv.get("disabled") is False
-        assert mcp_srv.get("timeout", {}).get("execution") == 2100000
+        assert mcp_srv.get("timeout", {}).get("execution") == 2700000
         cmd = mcp_srv.get("command", [])
         assert any("yolkmcp" in arg.lower() for arg in cmd)
         assert "serve" in cmd
