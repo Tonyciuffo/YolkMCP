@@ -13,7 +13,7 @@ from yolkmcp_studio.core.video_utils import extract_video_frames
 def video_extract_frames(
     source_path: str,
     project_root: str,
-    frame: int = -1,
+    frame: int | list[int] | str = -1,
     step: int = 0,
     count: int = 4,
     output_dir: str = "tmp",
@@ -23,7 +23,7 @@ def video_extract_frames(
     Args:
         source_path: Input video path inside project_root.
         project_root: Project root path. REQUIRED.
-        frame: Exact 0-based frame index (-1=off).
+        frame: Exact 0-based frame index, list, or CSV (-1=off).
         step: Extract every Nth frame (0=use count).
         count: Equidistant frames (0=metadata only).
         output_dir: Output folder inside project_root.
@@ -35,8 +35,6 @@ def video_extract_frames(
     except ValueError as e:
         return tool_error(str(e))
 
-    if frame < -1:
-        return tool_error(f"frame must be >= 0 (or -1 to disable), got {frame}")
     if step < 0:
         return tool_error(f"step must be >= 0, got {step}")
     if count < 0:

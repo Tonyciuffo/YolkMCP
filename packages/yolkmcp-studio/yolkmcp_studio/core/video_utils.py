@@ -411,16 +411,64 @@ def conform_video_stream(
     }
 
 
+def _parse_frame_indices(frame: int | list[int] | tuple[int, ...] | str) -> list[int] | None:
+    """Parse exact 0-based frame index, list/tuple of ints, or CSV string (-1/empty = None)."""
+    if isinstance(frame, bool):
+        raise ValueError(f"frame must be >= 0 (or -1 to disable), got {frame}")
+    if isinstance(frame, int):
+        if frame == -1:
+            return None
+        if frame < -1:
+            raise ValueError(f"frame must be >= 0 (or -1 to disable), got {frame}")
+        return [frame]
+    if isinstance(frame, str):
+        raw = frame.strip()
+        if not raw or raw == "-1":
+            return None
+        parsed: list[int] = []
+        for tok in raw.split(","):
+            item = tok.strip()
+            if not item:
+                continue
+            try:
+                val = int(item)
+            except ValueError as e:
+                raise ValueError(
+                    f"Invalid frame index {item!r}: expected non-negative integer"
+                ) from e
+            if val < 0:
+                raise ValueError(f"frame must be >= 0 (or -1 to disable), got {val}")
+            parsed.append(val)
+        return list(dict.fromkeys(parsed)) or None
+    if isinstance(frame, (list, tuple)):
+        if not frame:
+            return None
+        parsed = []
+        for item in frame:
+            if isinstance(item, bool) or not isinstance(item, int):
+                raise ValueError(
+                    f"Invalid frame index {item!r}: expected non-negative integer"
+                )
+            if item < 0:
+                raise ValueError(f"frame must be >= 0 (or -1 to disable), got {item}")
+            parsed.append(item)
+        return list(dict.fromkeys(parsed))
+    raise ValueError(
+        f"Invalid frame argument {frame!r}: expected int, list[int], or CSV string"
+    )
+
+
 def extract_video_frames(
     source: Path,
     dest_dir: Path,
     project_root: Path,
     *,
-    frame: int = -1,
+    frame: int | list[int] | str = -1,
     step: int = 0,
     count: int = 4,
 ) -> dict[str, Any]:
-    """Extract exact, strided, or equidistant full-resolution PNG frames from a video."""
+    """Extract exact (single/multi), strided, or equidistant full-resolution PNG frames from a video."""
+    explicit_frames = _parse_frame_indices(frame)
     cap = cv2.VideoCapture(str(source))
     if not cap.isOpened():
         raise ValueError(f"Cannot open video file: {source.name}")
@@ -437,12 +485,13 @@ def extract_video_frames(
 
         duration_s = frame_count / fps if fps > 0 else 0.0
 
-        if frame >= 0:
-            if frame >= frame_count:
-                raise ValueError(
-                    f"frame {frame} out of range for {source.name} (valid 0..{frame_count - 1})"
-                )
-            indices = [int(frame)]
+        if explicit_frames is not None:
+            for idx in explicit_frames:
+                if idx >= frame_count:
+                    raise ValueError(
+                        f"frame {idx} out of range for {source.name} (valid 0..{frame_count - 1})"
+                    )
+            indices = explicit_frames
         elif step > 0:
             indices = list(range(0, frame_count, step))
             if indices and indices[-1] != frame_count - 1 and (frame_count - 1) - indices[-1] >= step // 2:
@@ -482,7 +531,7 @@ def extract_video_frames(
     finally:
         cap.release()
 
-    if not extracted_frames and (frame >= 0 or step > 0 or count > 0):
+    if not extracted_frames and (explicit_frames is not None or step > 0 or count > 0):
         raise ValueError(f"Failed to extract any frames from: {source.name}")
 
     return {

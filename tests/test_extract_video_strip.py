@@ -197,6 +197,61 @@ def test_video_extract_frames_exact_single_frame_and_validation(tmp_path):
         assert "valid 0..11" in err_oob
 
 
+def test_video_extract_frames_multi_index_list_and_csv(tmp_path):
+    """frame accepts list[int] or CSV str, preserving order, deduplicating, and validating atomically."""
+    video_path = tmp_path / "wip" / "clip_121f.mp4"
+    _create_synthetic_video(video_path, width=320, height=240, fps=24, frames=121)
+
+    res_list = json.loads(video_extract_frames(
+        source_path="wip/clip_121f.mp4",
+        project_root=str(tmp_path),
+        frame=[0, 10, 70, 120],
+        output_dir="tmp/multi_list",
+    ))
+    assert res_list["status"] == "success"
+    frames = res_list["extracted_frames"]
+    assert [f["index"] for f in frames] == [0, 10, 70, 120]
+    assert frames[0]["ncc_prev"] is None
+    assert all(isinstance(f["ncc_prev"], (int, float)) for f in frames[1:])
+    assert all((tmp_path / f["path"]).is_file() for f in frames)
+
+    res_csv = json.loads(video_extract_frames(
+        source_path="wip/clip_121f.mp4",
+        project_root=str(tmp_path),
+        frame="120, 0, 10, 0",
+        output_dir="tmp/multi_csv",
+    ))
+    assert [f["index"] for f in res_csv["extracted_frames"]] == [120, 0, 10]
+
+    # Empty string / list disable explicit mode and fall back to count
+    res_empty_str = json.loads(video_extract_frames(
+        source_path="wip/clip_121f.mp4",
+        project_root=str(tmp_path),
+        frame="",
+        count=3,
+        output_dir="tmp/multi_empty_str",
+    ))
+    assert len(res_empty_str["extracted_frames"]) == 3
+
+    res_empty_list = json.loads(video_extract_frames(
+        source_path="wip/clip_121f.mp4",
+        project_root=str(tmp_path),
+        frame=[],
+        count=2,
+        output_dir="tmp/multi_empty_list",
+    ))
+    assert len(res_empty_list["extracted_frames"]) == 2
+
+    # Atomic validation errors (no partial PNGs written)
+    short = tmp_path / "wip" / "short_12f.mp4"
+    _create_synthetic_video(short, width=160, height=120, fps=24, frames=12)
+    err_dir = tmp_path / "tmp" / "multi_err"
+    for bad in ([0, -1], [0, 12], "0,abc", True):
+        out = video_extract_frames("wip/short_12f.mp4", str(tmp_path), frame=bad, output_dir="tmp/multi_err")
+        assert out.startswith("Error:")
+    assert not err_dir.exists()
+
+
 def test_analyze_video_read_only_metadata_cadence_and_unconditional_loop_closure(tmp_path):
     """analyze_video returns metadata + cadence + unconditional loop_closure without writing files."""
     # 1. Seamless N+1 loop video
