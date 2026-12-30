@@ -76,6 +76,48 @@ def resolve_unload_policy(cfg: dict | None = None) -> str:
     return "never"
 
 
+def resolve_heavy_min_pixels(cfg: dict | None = None) -> int:
+    """Return configured comfyui.heavy_min_pixels threshold, falling back to HEAVY_RENDER_MIN_PIXELS."""
+    root = cfg if cfg is not None else get_config()
+    comfy_cfg = root.get("comfyui", {}) if isinstance(root, dict) else {}
+    raw = comfy_cfg.get("heavy_min_pixels") if isinstance(comfy_cfg, dict) else None
+    if isinstance(raw, int) and not isinstance(raw, bool) and raw > 0:
+        return raw
+    return HEAVY_RENDER_MIN_PIXELS
+
+
+def should_unload_for_job(
+    policy: str,
+    asset_type: str,
+    job_pixels: int,
+    heavy_min_pixels: int = HEAVY_RENDER_MIN_PIXELS,
+) -> bool:
+    """Return True when `policy` requires releasing VRAM for this job (SSoT predicate)."""
+    if policy == "always":
+        return True
+    if policy == "video":
+        return asset_type == "video"
+    if policy == "heavy":
+        return asset_type == "video" or job_pixels >= heavy_min_pixels
+    return False
+
+
+def resolve_peer_handoff(cfg: dict | None = None) -> dict[str, str] | None:
+    """Return peer LLM VRAM handoff config dict, or None when disabled/invalid."""
+    comfy_cfg = (cfg if cfg is not None else get_config()).get("comfyui", {})
+    if not isinstance(comfy_cfg, dict):
+        return None
+    raw_policy = comfy_cfg.get("pre_render_unload_policy", "never")
+    policy = raw_policy.strip().lower() if isinstance(raw_policy, str) else "never"
+    raw_url = comfy_cfg.get("pre_render_unload_url", "")
+    url = raw_url.strip().rstrip("/") if isinstance(raw_url, str) else ""
+    if policy not in VALID_UNLOAD_POLICIES or policy == "never" or not url.startswith(("http://", "https://")):
+        return None
+    model = str(comfy_cfg.get("pre_render_unload_model") or "auto").strip() or "auto"
+    slot_cache = str(comfy_cfg.get("pre_render_slot_cache") or "").strip()
+    return {"policy": policy, "base_url": url, "model": model, "slot_cache": slot_cache}
+
+
 # ==========================================
 # HEALTH & STATUS
 # ==========================================
@@ -294,16 +336,9 @@ def download_image(image_info: dict, dest_path: str):
 # ==========================================
 # MEMORY
 # ==========================================
-def free_memory(unload_models: bool = True, free_cache: bool = True, timeout: int = 15) -> bool:
-    """Ask ComfyUI to unload models and/or free execution cache via POST /free.
-
-    ComfyUI's /free endpoint returns 200 OK with an empty body (not JSON).
-    Best-effort: returns False on network/HTTP/timeout failure so a completed render is unaffected.
-    """
-    payload = json.dumps(
-        {"unload_models": bool(unload_models), "free_memory": bool(free_cache)}
-    ).encode("utf-8")
-    req = urllib.request.Request(f"{get_base_url()}/free", data=payload, method="POST")
+def _post_json_best_effort(url: str, body: dict, timeout: int) -> bool:
+    """Best-effort JSON POST returning True on 2xx responses (empty body allowed)."""
+    req = urllib.request.Request(url, data=json.dumps(body).encode("utf-8"), method="POST")
     req.add_header("Content-Type", "application/json")
     try:
         with urllib.request.urlopen(req, timeout=timeout) as response:
@@ -312,6 +347,66 @@ def free_memory(unload_models: bool = True, free_cache: bool = True, timeout: in
             return True if status is None else (200 <= status < 300)
     except (urllib.error.URLError, TimeoutError, OSError):
         return False
+
+
+def free_memory(unload_models: bool = True, free_cache: bool = True, timeout: int = 15) -> bool:
+    """Ask ComfyUI to unload models and/or free execution cache via POST /free."""
+    return _post_json_best_effort(
+        f"{get_base_url()}/free",
+        {"unload_models": bool(unload_models), "free_memory": bool(free_cache)},
+        timeout=timeout,
+    )
+
+
+def _peer_model_status(base_url: str, model: str, timeout: int = 5) -> str | None:
+    """Return router model status value (e.g. 'unloaded'/'loaded') or None if unreachable."""
+    try:
+        with urllib.request.urlopen(urllib.request.Request(f"{base_url}/models"), timeout=timeout) as response:
+            data = json.loads(response.read())
+    except (urllib.error.URLError, TimeoutError, OSError, ValueError, json.JSONDecodeError):
+        return None
+    for entry in data.get("data", []) if isinstance(data, dict) else []:
+        if isinstance(entry, dict) and entry.get("id") == model:
+            st = entry.get("status")
+            if isinstance(st, dict) and isinstance(st.get("value"), str):
+                return st["value"].strip().lower()
+    return None
+
+
+def peer_release_vram(
+    handoff: dict[str, str],
+    timeout: int = 15,
+    unload_wait_s: float = 15.0,
+    poll_interval_s: float = 0.25,
+) -> dict[str, bool]:
+    """Fail-open save KV slot (optional) and unload a peer LLM router before heavy ComfyUI renders."""
+    base_url, model, slot_cache = handoff["base_url"], handoff["model"], handoff.get("slot_cache", "")
+    slot_saved = bool(slot_cache) and _post_json_best_effort(
+        f"{base_url}/slots/0?action=save", {"filename": slot_cache, "model": model}, timeout=timeout
+    )
+    unloaded = _post_json_best_effort(
+        f"{base_url}/models/unload", {"model": model}, timeout=timeout
+    )
+    if unloaded and unload_wait_s > 0:
+        deadline = time.monotonic() + unload_wait_s
+        while time.monotonic() < deadline:
+            status = _peer_model_status(base_url, model)
+            if status is None or status == "unloaded":
+                break
+            time.sleep(poll_interval_s)
+    return {"unloaded": unloaded, "slot_saved": slot_saved}
+
+
+def peer_restore_vram(handoff: dict[str, str], timeout: int = 120) -> bool:
+    """Fail-open restore a previously saved KV slot on a peer LLM router (also auto-loads weights)."""
+    slot_cache = handoff.get("slot_cache", "")
+    if not slot_cache:
+        return False
+    return _post_json_best_effort(
+        f"{handoff['base_url']}/slots/0?action=restore",
+        {"filename": slot_cache, "model": handoff["model"]},
+        timeout=timeout,
+    )
 
 
 # ==========================================

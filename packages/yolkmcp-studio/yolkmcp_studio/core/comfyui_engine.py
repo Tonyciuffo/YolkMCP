@@ -149,6 +149,19 @@ def write_seed_sidecar(
     )
 
 
+def _planned_job_pixels(metadata: dict[str, Any] | None) -> int:
+    """Return planned `width * height` from `metadata['params']`, or 0 when absent/invalid."""
+    if not isinstance(metadata, dict):
+        return 0
+    params = metadata.get("params")
+    if not isinstance(params, dict):
+        return 0
+    try:
+        return int(params.get("width") or 0) * int(params.get("height") or 0)
+    except (TypeError, ValueError):
+        return 0
+
+
 # ==========================================
 # 3. EXECUTION ENGINE
 # ==========================================
@@ -192,9 +205,20 @@ def execute_comfy_workflow(
             tool_error(f"ComfyUI queue probe failed: {type(e).__name__}: {e}"), seed
         )
 
+    heavy_min_pixels = comfyui_client.resolve_heavy_min_pixels(active_cfg)
+    planned_pixels = _planned_job_pixels(metadata)
+    handoff = comfyui_client.resolve_peer_handoff(active_cfg)
+    peer_state = {"unloaded": False, "slot_saved": False}
+    if handoff is not None and comfyui_client.should_unload_for_job(
+        handoff["policy"], asset_type, planned_pixels, heavy_min_pixels
+    ):
+        peer_state = comfyui_client.peer_release_vram(handoff)
+
     try:
         prompt_id = comfyui_client.submit_workflow(workflow)
     except urllib.error.URLError as e:
+        if handoff is not None and peer_state["unloaded"] and peer_state["slot_saved"]:
+            comfyui_client.peer_restore_vram(handoff)
         return with_seed(
             tool_error(f"ComfyUI submit failed: {type(e).__name__}: {e}"), seed
         )
@@ -256,16 +280,10 @@ def execute_comfy_workflow(
     finally:
         if not timed_out:
             policy = comfyui_client.resolve_unload_policy(active_cfg)
-            job_pixels = w * h
-            if job_pixels == 0 and isinstance(metadata, dict) and isinstance(metadata.get("params"), dict):
-                params = metadata["params"]
-                try:
-                    job_pixels = int(params.get("width") or 0) * int(params.get("height") or 0)
-                except (TypeError, ValueError):
-                    job_pixels = 0
-            if (
-                policy == "always"
-                or (policy in ("video", "heavy") and asset_type == "video")
-                or (policy == "heavy" and job_pixels >= comfyui_client.HEAVY_RENDER_MIN_PIXELS)
+            job_pixels = (w * h) or planned_pixels
+            if peer_state["unloaded"] or comfyui_client.should_unload_for_job(
+                policy, asset_type, job_pixels, heavy_min_pixels
             ):
                 comfyui_client.free_memory()
+            if handoff is not None and peer_state["unloaded"] and peer_state["slot_saved"]:
+                comfyui_client.peer_restore_vram(handoff)

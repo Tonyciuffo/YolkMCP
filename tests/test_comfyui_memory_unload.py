@@ -200,3 +200,170 @@ class TestExecuteComfyWorkflowUnloadPolicy:
         dest = str(tmp_path / "wip" / "ok.mp4")
         assert comfyui_engine.execute_comfy_workflow(self.WF, dest, seed=42, asset_type="video") == f"Render completed. Saved to: {dest} (Seed: 42)"
         assert len(calls) == 1
+
+
+class TestPeerVramHandoff:
+    WF = {"1": {"class_type": "Dummy"}}
+
+    def test_resolve_heavy_min_pixels_and_peer_handoff(self):
+        assert comfyui_client.resolve_heavy_min_pixels({}) == comfyui_client.HEAVY_RENDER_MIN_PIXELS
+        assert comfyui_client.resolve_heavy_min_pixels({"comfyui": {"heavy_min_pixels": 2_000_000}}) == 2_000_000
+        assert comfyui_client.resolve_heavy_min_pixels({"comfyui": {"heavy_min_pixels": -5}}) == comfyui_client.HEAVY_RENDER_MIN_PIXELS
+        assert comfyui_client.resolve_heavy_min_pixels({"comfyui": {"heavy_min_pixels": True}}) == comfyui_client.HEAVY_RENDER_MIN_PIXELS
+
+        assert comfyui_client.resolve_peer_handoff({}) is None
+        assert comfyui_client.resolve_peer_handoff(
+            {"comfyui": {"pre_render_unload_policy": "never", "pre_render_unload_url": "http://127.0.0.1:8080"}}
+        ) is None
+        assert comfyui_client.resolve_peer_handoff(
+            {"comfyui": {"pre_render_unload_policy": "heavy", "pre_render_unload_url": "ftp://bad"}}
+        ) is None
+        handoff = comfyui_client.resolve_peer_handoff(
+            {
+                "comfyui": {
+                    "pre_render_unload_policy": "HEAVY",
+                    "pre_render_unload_url": "http://127.0.0.1:8080/",
+                    "pre_render_unload_model": "auto",
+                    "pre_render_slot_cache": "yolkmcp_slot0.bin",
+                }
+            }
+        )
+        assert handoff == {
+            "policy": "heavy",
+            "base_url": "http://127.0.0.1:8080",
+            "model": "auto",
+            "slot_cache": "yolkmcp_slot0.bin",
+        }
+
+    def test_peer_release_and_restore_http_sequence(self, real_comfyui_peer_handoff, monkeypatch):
+        peer_release, peer_restore = real_comfyui_peer_handoff
+        calls: list[tuple[str, str, dict | None]] = []
+        model_polls = {"n": 0}
+
+        class _Resp:
+            def __init__(self, body: bytes = b"{}", status: int = 200):
+                self._body = body
+                self.status = status
+            def read(self):
+                return self._body
+            def __enter__(self):
+                return self
+            def __exit__(self, *args):
+                return False
+
+        def _fake_urlopen(req, timeout=15):
+            url = req.full_url
+            method = req.get_method()
+            body = json.loads(req.data.decode("utf-8")) if req.data else None
+            calls.append((method, url, body))
+            if url.endswith("/models"):
+                model_polls["n"] += 1
+                state = "unloaded" if model_polls["n"] >= 2 else "loaded"
+                return _Resp(json.dumps({"data": [{"id": "auto", "status": {"value": state}}]}).encode("utf-8"))
+            return _Resp(b'{"success": true}')
+
+        monkeypatch.setattr(urllib.request, "urlopen", _fake_urlopen)
+        handoff = {
+            "policy": "heavy",
+            "base_url": "http://127.0.0.1:8080",
+            "model": "auto",
+            "slot_cache": "yolkmcp_slot0.bin",
+        }
+        state = peer_release(handoff, unload_wait_s=5.0, poll_interval_s=0.0)
+        assert state == {"unloaded": True, "slot_saved": True}
+        assert calls[0] == ("POST", "http://127.0.0.1:8080/slots/0?action=save", {"filename": "yolkmcp_slot0.bin", "model": "auto"})
+        assert calls[1] == ("POST", "http://127.0.0.1:8080/models/unload", {"model": "auto"})
+        assert model_polls["n"] == 2
+
+        assert peer_restore(handoff) is True
+        assert calls[-1] == ("POST", "http://127.0.0.1:8080/slots/0?action=restore", {"filename": "yolkmcp_slot0.bin", "model": "auto"})
+
+    def test_peer_release_is_fail_open_when_offline(self, real_comfyui_peer_handoff, monkeypatch):
+        peer_release, peer_restore = real_comfyui_peer_handoff
+        monkeypatch.setattr(
+            urllib.request,
+            "urlopen",
+            lambda *_a, **_k: (_ for _ in ()).throw(urllib.error.URLError("connection refused")),
+        )
+        handoff = {
+            "policy": "heavy",
+            "base_url": "http://127.0.0.1:8080",
+            "model": "auto",
+            "slot_cache": "yolkmcp_slot0.bin",
+        }
+        assert peer_release(handoff) == {"unloaded": False, "slot_saved": False}
+        assert peer_restore(handoff) is False
+
+    def test_execute_comfy_workflow_handoff_dag_order_and_guards(self, monkeypatch, tmp_path):
+        events: list[str] = []
+        base_cfg = load_config.get_config()
+        monkeypatch.setattr(
+            load_config,
+            "_config_cache",
+            {
+                **base_cfg,
+                "comfyui": {
+                    **base_cfg["comfyui"],
+                    "unload_after_render": "video",
+                    "heavy_min_pixels": 2_000_000,
+                    "pre_render_unload_policy": "heavy",
+                    "pre_render_unload_url": "http://127.0.0.1:8080",
+                    "pre_render_unload_model": "auto",
+                    "pre_render_slot_cache": "yolkmcp_slot0.bin",
+                },
+            },
+        )
+        monkeypatch.setattr(comfyui_client, "is_healthy", lambda: True)
+        monkeypatch.setattr(comfyui_client, "queue_status", lambda: {"running": [], "pending": []})
+        monkeypatch.setattr(
+            comfyui_client,
+            "peer_release_vram",
+            lambda _h: (events.append("peer_release") or {"unloaded": True, "slot_saved": True}),
+        )
+        monkeypatch.setattr(comfyui_client, "submit_workflow", lambda _wf: (events.append("submit") or "pid-1"))
+        monkeypatch.setattr(
+            comfyui_client,
+            "poll_result",
+            lambda _pid, asset_type="image": (events.append("poll") or {"filename": "out.png", "subfolder": "", "type": "output"}),
+        )
+
+        def _dl(_info, dest):
+            events.append("download")
+            p = Path(dest)
+            p.parent.mkdir(parents=True, exist_ok=True)
+            Image.new("RGB", (1920, 1080), (64, 64, 64)).save(p, format="PNG")
+
+        monkeypatch.setattr(comfyui_client, "download_image", _dl)
+        monkeypatch.setattr(comfyui_client, "free_memory", lambda *_a, **_k: (events.append("free_memory") or True))
+        monkeypatch.setattr(comfyui_client, "peer_restore_vram", lambda _h: (events.append("peer_restore") or True))
+
+        # 1. Full HD (1920x1080 = 2.07 MP >= 2.0 MP) triggers full symmetric handoff
+        dest = str(tmp_path / "wip" / "fhd.png")
+        out = comfyui_engine.execute_comfy_workflow(
+            self.WF, dest, seed=42, asset_type="image", metadata={"params": {"width": 1920, "height": 1080}}
+        )
+        assert out.startswith("Render completed.")
+        assert events == ["peer_release", "submit", "poll", "download", "free_memory", "peer_restore"]
+
+        # 2. Small 1 MP image under heavy skips handoff & post-render free
+        events.clear()
+        small_dest = str(tmp_path / "wip" / "small.png")
+        monkeypatch.setattr(
+            comfyui_client,
+            "download_image",
+            lambda _i, d: (events.append("download"), Path(d).parent.mkdir(parents=True, exist_ok=True), Image.new("RGB", (1024, 1024), (64, 64, 64)).save(d, format="PNG")),
+        )
+        out2 = comfyui_engine.execute_comfy_workflow(
+            self.WF, small_dest, seed=43, asset_type="image", metadata={"params": {"width": 1024, "height": 1024}}
+        )
+        assert out2.startswith("Render completed.")
+        assert events == ["submit", "poll", "download"]
+
+        # 3. TimeoutError skips both free_memory and peer_restore while ComfyUI is still running
+        events.clear()
+        monkeypatch.setattr(comfyui_client, "poll_result", lambda *_a, **_k: (_ for _ in ()).throw(TimeoutError("timeout")))
+        out3 = comfyui_engine.execute_comfy_workflow(
+            self.WF, str(tmp_path / "wip" / "to.png"), seed=44, asset_type="image", metadata={"params": {"width": 1920, "height": 1080}}
+        )
+        assert out3.startswith("Error:")
+        assert events == ["peer_release", "submit"]
