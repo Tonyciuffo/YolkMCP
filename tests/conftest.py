@@ -12,10 +12,12 @@ _REAL_FREE_MEMORY = comfyui_client.free_memory
 
 @pytest.fixture(autouse=True)
 def isolated_config(monkeypatch, tmp_path_factory):
-    """Isolate tests from any machine-level user config.yaml or env overrides."""
+    """Isolate tests from any machine-level server/user config.yaml or env overrides."""
     nonexistent = tmp_path_factory.mktemp("yolkmcp_cfg") / "config.yaml"
     monkeypatch.delenv("YOLKMCP_CONFIG", raising=False)
     monkeypatch.delenv("YOLKMCP_PACKS", raising=False)
+    monkeypatch.setattr(load_config, "get_server_config_path", lambda: None)
+    monkeypatch.setattr(paths, "get_server_config_path", lambda: None)
     monkeypatch.setattr(load_config, "get_user_config_path", lambda: nonexistent)
     monkeypatch.setattr(paths, "get_user_config_path", lambda: nonexistent)
     load_config.reset_config()

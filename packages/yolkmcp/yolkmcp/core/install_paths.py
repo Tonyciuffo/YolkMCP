@@ -25,15 +25,23 @@ _discovered_pack_data_dirs: tuple[Path, ...] | None = None
 
 
 def _editable_repo_root() -> Path | None:
-    """Return the enclosing package or repository root for editable checkouts."""
+    """Return the enclosing package or monorepo root for editable checkouts."""
     parent = PACKAGE_ROOT.parent
     if (parent / "pyproject.toml").is_file():
+        if parent.parent.name == "packages" and (parent.parent.parent / ".git").exists():
+            return parent.parent.parent.resolve()
         return parent.resolve()
     if parent.name == "src":
         repo = parent.parent
         if (repo / "pyproject.toml").is_file() or (repo / ".git").exists():
             return repo.resolve()
     return None
+
+
+def get_server_config_path() -> Path | None:
+    """Return `{repo_root}/config.yaml` for editable checkouts, or None for installed wheels."""
+    repo = _editable_repo_root()
+    return (repo / "config.yaml") if repo is not None else None
 
 
 def register_pack_data_dir(path: str | Path) -> None:

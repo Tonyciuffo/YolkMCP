@@ -3,8 +3,9 @@
 Resolution precedence (never reads CWD/config.yaml):
 1. Explicit path set via `configure(config_path=...)` (CLI `--config`).
 2. `YOLKMCP_CONFIG` environment variable (raises FileNotFoundError if missing).
-3. OS user config path (`%APPDATA%/yolkmcp/config.yaml` or `~/.config/yolkmcp/config.yaml`) if present.
-4. Bundled read-only `yolkmcp/data/config.default.yaml` (strict opt-in: Core tools only).
+3. Editable server-root `config.yaml` (`get_server_config_path()`) if present.
+4. OS user config path (`%APPDATA%/yolkmcp/config.yaml` or `~/.config/yolkmcp/config.yaml`) if present.
+5. Bundled read-only `yolkmcp/data/config.default.yaml` (strict opt-in: Core tools only).
 
 User config is deep-merged over bundled defaults so partial user files inherit all
 calibrated provider/timeout settings cleanly.
@@ -22,6 +23,7 @@ from yolkmcp.core.install_paths import (
     BUNDLED_TEMPLATES_DIR,
     BUNDLED_WORKFLOWS_DIR,
     DEFAULT_CONFIG_PATH,
+    get_server_config_path,
     get_user_config_path,
 )
 
@@ -67,6 +69,10 @@ def resolve_config_path() -> tuple[Path, bool]:
         if not p.is_file():
             raise FileNotFoundError(f"YOLKMCP_CONFIG file not found: {p}")
         return p, True
+
+    server_path = get_server_config_path()
+    if server_path is not None and server_path.is_file():
+        return server_path.resolve(), True
 
     user_path = get_user_config_path()
     if user_path.is_file():

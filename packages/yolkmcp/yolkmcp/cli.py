@@ -9,7 +9,7 @@ import sys
 
 from yolkmcp import __version__
 from yolkmcp.core.load_config import configure, get_config, get_config_source
-from yolkmcp.core.install_paths import DEFAULT_CONFIG_PATH, get_user_config_path
+from yolkmcp.core.install_paths import DEFAULT_CONFIG_PATH, get_server_config_path, get_user_config_path
 from yolkmcp.pack_registry import (
     CORE_PACK,
     discover_all_packs,
@@ -40,7 +40,8 @@ def _render_init_config(enable_installed: bool) -> tuple[str, list[str]]:
 
 
 def _cmd_init(args: argparse.Namespace) -> int:
-    target = Path(args.config).expanduser().resolve() if args.config else get_user_config_path().resolve()
+    default_path = get_server_config_path() or get_user_config_path()
+    target = Path(args.config).expanduser().resolve() if args.config else default_path.resolve()
     if target.exists() and not args.force:
         print(
             f"Config file already exists: {target}\n"

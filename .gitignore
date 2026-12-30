@@ -16,9 +16,10 @@ build/
 dist/
 *.egg-info/
 
-# Secrets
+# Secrets & Local server config
 .env
 .env.*
+/config.yaml
 
 # OS Garbage
 .DS_Store

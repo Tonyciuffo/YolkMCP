@@ -77,6 +77,26 @@ class TestLazyConfigPrecedence:
         with pytest.raises(FileNotFoundError):
             load_config.configure(tmp_path / "nope.yaml")
 
+    def test_editable_server_root_config_takes_precedence_over_user_config(self, tmp_path, monkeypatch):
+        server_cfg = tmp_path / "server_root" / "config.yaml"
+        user_cfg = tmp_path / "user_cfg" / "config.yaml"
+        server_cfg.parent.mkdir()
+        user_cfg.parent.mkdir()
+        server_cfg.write_text("comfyui:\n  base_url: 'http://server.local:8188'\n", encoding="utf-8")
+        user_cfg.write_text("comfyui:\n  base_url: 'http://user.local:8188'\n", encoding="utf-8")
+
+        monkeypatch.setattr(load_config, "get_server_config_path", lambda: server_cfg)
+        monkeypatch.setattr(load_config, "get_user_config_path", lambda: user_cfg)
+        load_config.reset_config()
+        assert load_config.get_config()["comfyui"]["base_url"] == "http://server.local:8188"
+        assert load_config.get_config_source() == server_cfg.resolve()
+
+        # When installed wheel (get_server_config_path() is None), falls back to OS user config
+        monkeypatch.setattr(load_config, "get_server_config_path", lambda: None)
+        load_config.reset_config()
+        assert load_config.get_config()["comfyui"]["base_url"] == "http://user.local:8188"
+        assert load_config.get_config_source() == user_cfg.resolve()
+
 
 class TestSymmetricResourceOverrides:
     def test_workflow_precedence_project_over_user_over_bundled(self, tmp_path, monkeypatch):
