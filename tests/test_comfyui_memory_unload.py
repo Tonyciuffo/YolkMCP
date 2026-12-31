@@ -367,3 +367,190 @@ class TestPeerVramHandoff:
         )
         assert out3.startswith("Error:")
         assert events == ["peer_release", "submit"]
+
+
+class TestComfyuiRenderLimits:
+    WF = {"1": {"class_type": "Dummy"}}
+
+    def test_resolve_render_limits_defaults_overrides_and_fallbacks(self):
+        defaults = comfyui_client.DEFAULT_RENDER_LIMITS
+        assert comfyui_client.resolve_render_limits({}) == defaults
+        assert comfyui_client.resolve_render_limits(
+            {
+                "comfyui": {
+                    "limits": {
+                        "max_image_pixels": 4_500_000,
+                        "max_ref_pixels": 0,  # 0 disables limit
+                        "max_video_pixels": -10,  # invalid -> default
+                        "max_video_seconds": True,  # bool -> default
+                    }
+                }
+            }
+        ) == {
+            "max_image_pixels": 4_500_000,
+            "max_ref_pixels": 0,
+            "max_video_pixels": defaults["max_video_pixels"],
+            "max_video_seconds": defaults["max_video_seconds"],
+        }
+
+    def test_execute_comfy_workflow_blocks_over_limit_before_sidecar_or_handoff(self, monkeypatch, tmp_path):
+        base_cfg = load_config.get_config()
+        monkeypatch.setattr(
+            load_config,
+            "_config_cache",
+            {
+                **base_cfg,
+                "comfyui": {
+                    **base_cfg["comfyui"],
+                    "limits": {
+                        "max_image_pixels": 4_500_000,
+                        "max_ref_pixels": 4_500_000,
+                        "max_video_pixels": 2_100_000,
+                        "max_video_seconds": 12,
+                    },
+                },
+            },
+        )
+
+        def _forbid(*_a, **_k):
+            raise AssertionError("Limit check must short-circuit before health, handoff, or submit")
+
+        monkeypatch.setattr(comfyui_client, "is_healthy", _forbid)
+        monkeypatch.setattr(comfyui_client, "peer_release_vram", _forbid)
+        monkeypatch.setattr(comfyui_client, "submit_workflow", _forbid)
+
+        img_dest = tmp_path / "wip" / "huge.png"
+        out_img = comfyui_engine.execute_comfy_workflow(
+            self.WF, str(img_dest), seed=1, asset_type="image", metadata={"params": {"width": 3680, "height": 4704}}
+        )
+        assert out_img.startswith("Error:") and "max_image_pixels" in out_img
+        assert not img_dest.with_suffix(".seed").exists()
+
+        vid_dest = tmp_path / "wip" / "huge.mp4"
+        out_vpx = comfyui_engine.execute_comfy_workflow(
+            self.WF, str(vid_dest), seed=2, asset_type="video", metadata={"params": {"width": 2560, "height": 1440, "duration": 5}}
+        )
+        assert out_vpx.startswith("Error:") and "max_video_pixels" in out_vpx
+        assert not vid_dest.with_suffix(".seed").exists()
+
+        out_vdur = comfyui_engine.execute_comfy_workflow(
+            self.WF, str(vid_dest), seed=3, asset_type="video", metadata={"params": {"width": 1280, "height": 704, "duration": 20}}
+        )
+        assert out_vdur.startswith("Error:") and "max_video_seconds" in out_vdur
+
+    def test_upload_references_enforces_media_type_and_max_ref_pixels(self, monkeypatch, tmp_path):
+        import cv2
+        import numpy as np
+
+        base_cfg = load_config.get_config()
+        monkeypatch.setattr(
+            load_config,
+            "_config_cache",
+            {
+                **base_cfg,
+                "comfyui": {
+                    **base_cfg["comfyui"],
+                    "limits": {**base_cfg["comfyui"].get("limits", {}), "max_ref_pixels": 50_000},
+                },
+            },
+        )
+        monkeypatch.setattr(comfyui_client, "is_healthy", lambda: True)
+        monkeypatch.setattr(comfyui_client, "upload_image", lambda p: f"up_{p.name}")
+
+        wip = tmp_path / "wip"
+        wip.mkdir(parents=True, exist_ok=True)
+
+        small_png = wip / "small.png"
+        Image.new("RGB", (100, 100), (10, 20, 30)).save(small_png)
+        big_png = wip / "big.png"
+        Image.new("RGB", (400, 400), (10, 20, 30)).save(big_png)
+        stub_png = wip / "stub.png"
+        stub_png.write_bytes(b"png")
+
+        big_mp4 = wip / "big.mp4"
+        writer = cv2.VideoWriter(str(big_mp4), cv2.VideoWriter_fourcc(*"mp4v"), 24.0, (400, 200))
+        writer.write(np.zeros((200, 400, 3), dtype=np.uint8))
+        writer.release()
+
+        small_mp4 = wip / "small.mp4"
+        writer2 = cv2.VideoWriter(str(small_mp4), cv2.VideoWriter_fourcc(*"mp4v"), 24.0, (160, 120))
+        writer2.write(np.zeros((120, 160, 3), dtype=np.uint8))
+        writer2.release()
+
+        audio_wav = wip / "tone.wav"
+        audio_wav.write_bytes(b"wav")
+
+        # Under-limit and unreadable stub bytes pass (fail-open on stubs)
+        up, err = comfyui_engine.upload_references(["wip/small.png", "wip/stub.png"], tmp_path)
+        assert err is None and up == ["up_small.png", "up_stub.png"]
+
+        # Over-limit PNG rejected
+        up, err = comfyui_engine.upload_references(["wip/big.png"], tmp_path)
+        assert up is None and "max_ref_pixels" in err and "image_transform" in err
+
+        # Video blocked when allow_video=False, allowed under limit when True, blocked over limit when True
+        up, err = comfyui_engine.upload_references(["wip/small.mp4"], tmp_path, allow_video=False)
+        assert up is None and "image references only" in err
+        up, err = comfyui_engine.upload_references(["wip/small.mp4"], tmp_path, allow_video=True)
+        assert err is None and up == ["up_small.mp4"]
+        up, err = comfyui_engine.upload_references(["wip/big.mp4"], tmp_path, allow_video=True)
+        assert up is None and "max_ref_pixels" in err and "video_conform" in err
+
+        # Audio rejected cleanly
+        up, err = comfyui_engine.upload_references(["wip/tone.wav"], tmp_path, allow_video=True)
+        assert up is None and "audio file" in err
+
+    def test_image_and_inpaint_tools_enforce_limits_before_upload(self, monkeypatch, tmp_path):
+        from yolkmcp_studio.packs.comfyui.comfyui_image_render import render_image_comfyui_flux3
+        from yolkmcp_studio.packs.comfyui.comfyui_inpaint import render_image_comfyui_inpaint
+
+        base_cfg = load_config.get_config()
+        monkeypatch.setattr(
+            load_config,
+            "_config_cache",
+            {
+                **base_cfg,
+                "comfyui": {
+                    **base_cfg["comfyui"],
+                    "limits": {
+                        "max_image_pixels": 50_000,
+                        "max_ref_pixels": 50_000,
+                        "max_video_pixels": 50_000,
+                        "max_video_seconds": 12,
+                    },
+                },
+            },
+        )
+        monkeypatch.setattr(comfyui_client, "is_healthy", lambda: True)
+
+        def _forbid_upload(*_a, **_k):
+            raise AssertionError("must not upload when comfyui.limits is exceeded")
+
+        monkeypatch.setattr(comfyui_client, "upload_image", _forbid_upload)
+        monkeypatch.setattr(comfyui_client, "upload_image_bytes", _forbid_upload)
+
+        wip = tmp_path / "wip"
+        wip.mkdir(parents=True, exist_ok=True)
+        Image.new("RGB", (400, 400), (10, 20, 30)).save(wip / "huge.png")
+        Image.new("RGB", (100, 100), (10, 20, 30)).save(wip / "small.png")
+
+        # 1. Production resolver=resolve_reference must NOT bypass max_ref_pixels
+        out_ref = render_image_comfyui_flux3(
+            prompt="test", name="t1", project_root=str(tmp_path),
+            references="wip/huge.png", width=100, height=100,
+        )
+        assert out_ref.startswith("Error:") and "max_ref_pixels" in out_ref
+
+        # 2. Output size limit blocks before uploading even a valid reference
+        out_sz = render_image_comfyui_flux3(
+            prompt="test", name="t2", project_root=str(tmp_path),
+            references="wip/small.png", width=400, height=400,
+        )
+        assert out_sz.startswith("Error:") and "max_image_pixels" in out_sz
+
+        # 3. Inpaint blocks oversized source before calling upload_image_bytes
+        out_inp = render_image_comfyui_inpaint(
+            source_path="wip/huge.png", prompt="fix", name="t3",
+            project_root=str(tmp_path), mask_box="0,0,100,100",
+        )
+        assert out_inp.startswith("Error:") and "max_image_pixels" in out_inp

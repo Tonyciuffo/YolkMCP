@@ -978,6 +978,32 @@ class TestComfyUIVideoEngineAndConfig:
         assert out == "Error: Workflow graph has dangling links: 10.video -> missing 999 (Seed: 42)"
         assert not dest.with_suffix(".seed").exists()
 
+    def test_poll_result_requires_output_type_and_rejects_preview_only(self, monkeypatch):
+        """LoadVideo emits an earlier `type: 'input'` preview entry; poll_result only accepts `type: 'output'`."""
+        histories = {
+            "pid-mixed": {
+                "pid-mixed": {
+                    "status": {"status_str": "success", "messages": []},
+                    "outputs": {
+                        "50": {"images": [{"filename": "ref_half.mp4", "subfolder": "", "type": "input"}]},
+                        "35": {"images": [{"filename": "render_hd.mp4", "subfolder": "", "type": "output"}]},
+                    },
+                }
+            },
+            "pid-temp-only": {
+                "pid-temp-only": {
+                    "status": {"status_str": "success", "messages": []},
+                    "outputs": {
+                        "12": {"images": [{"filename": "preview.png", "subfolder": "", "type": "temp"}]},
+                    },
+                }
+            },
+        }
+        monkeypatch.setattr(comfyui_client, "_http_get", lambda ep, timeout=30: histories[ep.rsplit("/", 1)[-1]])
+        assert comfyui_client.poll_result("pid-mixed", asset_type="video")["filename"] == "render_hd.mp4"
+        with pytest.raises(RuntimeError, match=r"without a Save\* output node"):
+            comfyui_client.poll_result("pid-temp-only", asset_type="image")
+
 
 class TestRenderVideoComfyuiMinimaxA2V:
     """Local ComfyUI MiniMax H3 parallel route (a2v_minimax_h3.json): T2V (0 refs) and R2V (1..9 refs)."""
@@ -1022,12 +1048,25 @@ class TestRenderVideoComfyuiMinimaxA2V:
 
         wf = fake_execute["workflow"]
         assert "40" not in wf
-        assert not any(k.startswith("ref_images.") for k in wf["10"]["inputs"])
-        assert not any(k.startswith("ref_images.") for k in wf["60"]["inputs"])
-        assert wf["10"]["inputs"]["width"] == 640 and wf["10"]["inputs"]["height"] == 352
-        assert wf["60"]["inputs"]["width"] == 1280 and wf["60"]["inputs"]["height"] == 704
-        assert wf["10"]["inputs"]["length"] == 124 and wf["60"]["inputs"]["length"] == 124
-        assert wf["27"]["inputs"]["mode.width"] == 1280 and wf["27"]["inputs"]["mode.height"] == 704
+        assert "60" not in wf
+        assert "29" not in wf
+        assert not any(k.startswith(("ref_images.", "ref_videos.", "ref_video_audios.")) for k in wf["10"]["inputs"])
+        assert wf["10"]["inputs"]["ref_image_size"] == "match"
+        assert wf["71"]["inputs"]["value"] == "Golden hour drone glide"
+        assert wf["68"]["inputs"]["value"] == 1280
+        assert wf["69"]["inputs"]["value"] == 704
+        assert wf["70"]["inputs"]["value"] == 124
+        assert wf["66"]["inputs"]["expression"] == "min(a, max(32, round(a / 64) * 32))"
+        assert wf["67"]["inputs"]["expression"] == "min(a, max(32, round(a / 64) * 32))"
+        assert wf["27"]["inputs"]["mode.width"] == ["68", 0]
+        assert wf["27"]["inputs"]["mode.height"] == ["69", 0]
+        assert wf["25"]["class_type"] == "BasicScheduler"
+        assert wf["25"]["inputs"]["scheduler"] == "beta"
+        assert wf["25"]["inputs"]["steps"] == 4
+        assert wf["25"]["inputs"]["denoise"] == 0.4
+        assert wf["61"]["inputs"]["value"] is True
+        assert wf["62"]["inputs"]["on_false"] == ["28", 0]
+        assert wf["62"]["inputs"]["on_true"] == ["30", 0]
         assert wf["32"]["inputs"]["samples"] == ["31", 0]
         assert wf["33"]["inputs"]["samples"] == ["31", 1]
         assert _find_dangling_links(wf) == []
@@ -1065,21 +1104,88 @@ class TestRenderVideoComfyuiMinimaxA2V:
         assert wf["10"]["inputs"]["ref_images.ref_image_0"] == ["40", 0]
         assert wf["10"]["inputs"]["ref_images.ref_image_1"] == ["41", 0]
         assert wf["10"]["inputs"]["ref_images.ref_image_2"] == ["42", 0]
-        assert wf["10"]["inputs"]["length"] == 192
-        # two_pass=False decodes directly from MinimaxH3LatentUpscaler3D (27) + Pass 1 audio (26)
-        assert "27" in wf
-        assert wf["32"]["inputs"]["samples"] == ["27", 0]
-        assert wf["33"]["inputs"]["samples"] == ["26", 1]
-        for nid in _MINIMAX_PASS2_NODES:
-            assert nid not in wf
+        assert wf["70"]["inputs"]["value"] == 192
+        # Standalone lazy switch: two_pass=False sets switch 61=False while keeping 3D upscaler 27 -> 28 intact
+        assert wf["61"]["inputs"]["value"] is False
+        assert wf["62"]["inputs"]["on_false"] == ["28", 0]
+        assert wf["62"]["inputs"]["on_true"] == ["30", 0]
+        assert "27" in wf and "28" in wf and "30" in wf
         assert _find_dangling_links(wf) == []
 
-    def test_rejects_more_than_9_references(self, tmp_path):
-        refs = [f"wip/r{i}.png" for i in range(10)]
+    def test_mixed_video_and_image_refs_route_to_ref_videos_and_ref_images(
+        self, tmp_path, fake_execute, monkeypatch
+    ):
+        monkeypatch.setattr(comfyui_client, "is_healthy", lambda: True)
+        monkeypatch.setattr(comfyui_client, "upload_image", lambda p: f"up_{p.name}")
+        wip = tmp_path / "wip"
+        wip.mkdir(parents=True, exist_ok=True)
+        for name in ("body_tt.mp4", "face.png", "kimono.png"):
+            (wip / name).write_bytes(b"stub")
+
         res = render_video_comfyui_minimax_a2v(
-            prompt="Too many refs", name="err9", project_root=str(tmp_path), references=refs
+            prompt="<Video 1> motion, <Picture 1> face, <Picture 2> wardrobe",
+            name="avatar_mix",
+            project_root=str(tmp_path),
+            references=["wip/body_tt.mp4", "wip/face.png", "wip/kimono.png"],
+            width=704,
+            height=1280,
+            duration=8,
+            seed=19,
+            two_pass=True,
         )
-        assert res.startswith("Error:") and "9" in res
+        assert "Render completed" in res
+        wf = fake_execute["workflow"]
+        assert wf["50"]["class_type"] == "LoadVideo"
+        assert wf["50"]["inputs"]["file"] == "up_body_tt.mp4"
+        assert wf["50c"]["class_type"] == "GetVideoComponents"
+        assert wf["50c"]["inputs"]["video"] == ["50", 0]
+        assert wf["10"]["inputs"]["ref_videos.ref_video_0"] == ["50c", 0]
+        assert not any(k.startswith("ref_video_audios.") for k in wf["10"]["inputs"])
+        assert wf["40"]["class_type"] == "LoadImage"
+        assert wf["40"]["inputs"]["image"] == "up_face.png"
+        assert wf["41"]["class_type"] == "LoadImage"
+        assert wf["41"]["inputs"]["image"] == "up_kimono.png"
+        assert wf["10"]["inputs"]["ref_images.ref_image_0"] == ["40", 0]
+        assert wf["10"]["inputs"]["ref_images.ref_image_1"] == ["41", 0]
+        assert _find_dangling_links(wf) == []
+
+    def test_rejects_more_than_9_images_or_3_videos(self, tmp_path):
+        refs_img = [f"wip/r{i}.png" for i in range(10)]
+        res_img = render_video_comfyui_minimax_a2v(
+            prompt="Too many images", name="err9", project_root=str(tmp_path), references=refs_img
+        )
+        assert res_img.startswith("Error:") and "9" in res_img
+
+        refs_vid = [f"wip/v{i}.mp4" for i in range(4)]
+        res_vid = render_video_comfyui_minimax_a2v(
+            prompt="Too many videos", name="err4", project_root=str(tmp_path), references=refs_vid
+        )
+        assert res_vid.startswith("Error:") and "3" in res_vid
+
+    def test_image_only_video_tools_reject_mp4_references_before_upload(self, tmp_path, monkeypatch):
+        wip = tmp_path / "wip"
+        wip.mkdir(parents=True, exist_ok=True)
+        (wip / "clip.mp4").write_bytes(b"mp4")
+        (wip / "still.png").write_bytes(b"png")
+
+        def _forbid_upload(_path):
+            raise AssertionError("upload_image must not be called for rejected video references")
+
+        monkeypatch.setattr(comfyui_client, "upload_image", _forbid_upload)
+
+        for fn, refs in (
+            (render_video_comfyui_ltx25_a2v, "wip/clip.mp4"),
+            (render_video_comfyui_ltx25_keyframes, ["wip/clip.mp4", "wip/still.png"]),
+            (render_video_comfyui_minimax_keyframes, ["wip/clip.mp4", "wip/still.png"]),
+        ):
+            out = fn(
+                prompt="Test shot",
+                name="vid_reject",
+                project_root=str(tmp_path),
+                references=refs,
+            )
+            assert out.startswith("Error:")
+            assert "image references only" in out
 
 
 class TestRenderVideoComfyuiMinimaxKeyframes:

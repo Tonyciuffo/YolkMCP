@@ -16,7 +16,7 @@
   },
   "395": {
     "inputs": {
-      "image": "anchor_last_f240_sunset.jpg"
+      "image": "*REFERENCE_1*"
     },
     "class_type": "LoadImage",
     "_meta": {

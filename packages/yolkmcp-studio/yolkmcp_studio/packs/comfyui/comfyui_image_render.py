@@ -7,6 +7,7 @@ from yolkmcp_studio.core.asset_checker import check_prompt
 from yolkmcp_studio.core.sheet_io import build_path
 from yolkmcp_studio.core.asset_registry import resolve_registry_size
 from yolkmcp_studio.core.comfyui_engine import (
+    check_render_limits,
     execute_comfy_workflow,
     load_workflow,
     resolve_reference,
@@ -72,6 +73,9 @@ def render_image_comfyui_flux3(
         width, height = resolve_registry_size(asset_type, view, width, height)
     except KeyError as e:
         return tool_error(str(e.args[0] if e.args else e))
+    limit_err = check_render_limits(None, "image", {"params": {"width": width, "height": height}})
+    if limit_err:
+        return tool_error(limit_err)
 
     if not comfyui_client.is_healthy():
         return tool_error("ComfyUI is not reachable. Check if it is running.")
@@ -163,6 +167,9 @@ def render_image_comfyui_krea2(
         width, height = resolve_registry_size(asset_type, view, width, height)
     except KeyError as e:
         return tool_error(str(e.args[0] if e.args else e))
+    limit_err = check_render_limits(None, "image", {"params": {"width": width, "height": height}})
+    if limit_err:
+        return tool_error(limit_err)
 
     ref_list = split_paths(references)
     if len(ref_list) > 1:

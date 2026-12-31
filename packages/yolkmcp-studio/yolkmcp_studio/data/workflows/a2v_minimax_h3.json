@@ -95,11 +95,73 @@
   },
   "40": {
     "inputs": {
-      "image": "placeholder_ref_0.png"
+      "image": "*REFERENCE_1*"
     },
     "class_type": "LoadImage",
     "_meta": {
       "title": "Load Reference Image 1"
+    }
+  },
+  "71": {
+    "inputs": {
+      "value": "*POSITIVE PROMPT*"
+    },
+    "class_type": "PrimitiveStringMultiline",
+    "_meta": {
+      "title": "Prompt"
+    }
+  },
+  "68": {
+    "inputs": {
+      "value": 1280
+    },
+    "class_type": "PrimitiveInt",
+    "_meta": {
+      "title": "Width"
+    }
+  },
+  "69": {
+    "inputs": {
+      "value": 704
+    },
+    "class_type": "PrimitiveInt",
+    "_meta": {
+      "title": "Height"
+    }
+  },
+  "70": {
+    "inputs": {
+      "value": 124
+    },
+    "class_type": "PrimitiveInt",
+    "_meta": {
+      "title": "Length"
+    }
+  },
+  "66": {
+    "inputs": {
+      "expression": "min(a, max(32, round(a / 64) * 32))",
+      "values.a": [
+        "68",
+        0
+      ]
+    },
+    "class_type": "ComfyMathExpression",
+    "_meta": {
+      "title": "Pass 1 Width (32px)"
+    }
+  },
+  "67": {
+    "inputs": {
+      "expression": "min(a, max(32, round(a / 64) * 32))",
+      "values.a": [
+        "69",
+        0
+      ]
+    },
+    "class_type": "ComfyMathExpression",
+    "_meta": {
+      "title": "Pass 1 Height (32px)"
     }
   },
   "10": {
@@ -116,10 +178,22 @@
         "8",
         0
       ],
-      "prompt": "",
-      "width": 640,
-      "height": 352,
-      "length": 124,
+      "prompt": [
+        "71",
+        0
+      ],
+      "width": [
+        "66",
+        1
+      ],
+      "height": [
+        "67",
+        1
+      ],
+      "length": [
+        "70",
+        0
+      ],
       "ref_image_size": "match",
       "ref_images.ref_image_0": [
         "40",
@@ -128,7 +202,7 @@
     },
     "class_type": "MiniMaxH3ReferenceToVideo",
     "_meta": {
-      "title": "MiniMax H3 R2V (Pass 1)"
+      "title": "MiniMax H3 R2V"
     }
   },
   "20": {
@@ -177,7 +251,7 @@
     },
     "class_type": "BasicGuider",
     "_meta": {
-      "title": "BasicGuider (Pass 1)"
+      "title": "BasicGuider"
     }
   },
   "24": {
@@ -210,11 +284,17 @@
   },
   "25": {
     "inputs": {
-      "sigmas": "0.9035, 0.8000, 0.6316, 0.3158, 0.0000"
+      "model": [
+        "5",
+        0
+      ],
+      "scheduler": "beta",
+      "steps": 4,
+      "denoise": 0.4
     },
-    "class_type": "ManualSigmas",
+    "class_type": "BasicScheduler",
     "_meta": {
-      "title": "4-Step Refine Sigmas (Pass 2)"
+      "title": "BasicScheduler (Pass 2)"
     }
   },
   "26": {
@@ -237,8 +317,14 @@
       ],
       "model_name": "minimax_h3_latent_upscaler_3d_fp16.safetensors",
       "mode": "target dimensions",
-      "mode.width": 1280,
-      "mode.height": 704,
+      "mode.width": [
+        "68",
+        0
+      ],
+      "mode.height": [
+        "69",
+        0
+      ],
       "align": 32,
       "enable_temporal_chunking": true,
       "force_unload": true,
@@ -266,51 +352,6 @@
       "title": "Concat AV Latent (Pass 2)"
     }
   },
-  "60": {
-    "inputs": {
-      "clip": [
-        "6",
-        0
-      ],
-      "vae": [
-        "7",
-        0
-      ],
-      "audio_vae": [
-        "8",
-        0
-      ],
-      "prompt": "",
-      "width": 1280,
-      "height": 704,
-      "length": 124,
-      "ref_image_size": "match",
-      "ref_images.ref_image_0": [
-        "40",
-        0
-      ]
-    },
-    "class_type": "MiniMaxH3ReferenceToVideo",
-    "_meta": {
-      "title": "MiniMax H3 R2V (Pass 2)"
-    }
-  },
-  "29": {
-    "inputs": {
-      "model": [
-        "5",
-        0
-      ],
-      "conditioning": [
-        "60",
-        0
-      ]
-    },
-    "class_type": "BasicGuider",
-    "_meta": {
-      "title": "BasicGuider (Pass 2)"
-    }
-  },
   "30": {
     "inputs": {
       "noise": [
@@ -318,7 +359,7 @@
         0
       ],
       "guider": [
-        "29",
+        "23",
         0
       ],
       "sampler": [
@@ -339,10 +380,39 @@
       "title": "SamplerCustomAdvanced (Pass 2)"
     }
   },
+  "61": {
+    "inputs": {
+      "value": true
+    },
+    "class_type": "PrimitiveBoolean",
+    "_meta": {
+      "title": "2nd Pass Switch"
+    }
+  },
+  "62": {
+    "inputs": {
+      "switch": [
+        "61",
+        0
+      ],
+      "on_false": [
+        "28",
+        0
+      ],
+      "on_true": [
+        "30",
+        0
+      ]
+    },
+    "class_type": "ComfySwitchNode",
+    "_meta": {
+      "title": "2nd Pass Latent"
+    }
+  },
   "31": {
     "inputs": {
       "av_latent": [
-        "30",
+        "62",
         0
       ]
     },

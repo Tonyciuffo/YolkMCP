@@ -6,6 +6,7 @@ from pathlib import Path
 from yolkmcp_studio.core import comfyui_client
 from yolkmcp_studio.core.asset_checker import check_prompt
 from yolkmcp_studio.core.comfyui_engine import (
+    check_render_limits,
     execute_comfy_workflow,
     load_workflow,
     resolve_reference,
@@ -96,14 +97,14 @@ def render_image_comfyui_inpaint(
         return tool_error(f"Input path resolution failed: {e}")
 
     try:
-        prep = prepare_inpaint_inputs(
-            resolved_src,
-            mask_box=mask_box,
-            mask_path=resolved_mask,
-            feather_px=feather_px,
-        )
+        prep = prepare_inpaint_inputs(resolved_src, mask_box=mask_box, mask_path=resolved_mask, feather_px=feather_px)
     except Exception as e:
         return tool_error(str(e))
+    orig_w, orig_h = prep["orig_size"]
+    pad_w, pad_h = prep["padded_size"]
+    limit_err = check_render_limits(None, "image", {"params": {"width": orig_w, "height": orig_h}})
+    if limit_err:
+        return tool_error(limit_err)
 
     if not comfyui_client.is_healthy():
         return tool_error("ComfyUI is not reachable. Check if it is running.")
@@ -125,8 +126,6 @@ def render_image_comfyui_inpaint(
     except Exception as e:
         return tool_error(f"Base/mask upload failed: {e}")
 
-    orig_w, orig_h = prep["orig_size"]
-    pad_w, pad_h = prep["padded_size"]
     actual_seed = resolve_seed(seed)
     workflow = edit_flux3_inpaint_workflow(
         load_workflow(TEMPLATE_NAME, project_root=project_root_path),

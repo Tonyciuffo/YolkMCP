@@ -30,6 +30,13 @@ comfyui:
   # pre_render_unload_url: "http://127.0.0.1:8080"
   # pre_render_unload_model: "auto"
   # pre_render_slot_cache: "yolkmcp_slot0.bin"
+  # Per-machine hardware budget fuses (0 = disabled). Rejects out-of-scale inputs/outputs before upload or submit.
+  # Typical 8 GB GPU profile: max_image_pixels: 4500000, max_ref_pixels: 4500000, max_video_pixels: 2100000, max_video_seconds: 12.
+  limits:
+    max_image_pixels: 16800000
+    max_ref_pixels: 16800000
+    max_video_pixels: 8300000
+    max_video_seconds: 30
   timeout:
     image:
       poll_interval: 5

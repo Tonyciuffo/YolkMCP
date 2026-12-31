@@ -5,12 +5,16 @@ image-aware conditioning node in those graphs must reach every LoadImage in its 
 """
 import json
 from pathlib import Path
+import re
 
 import pytest
 
 from yolkmcp_studio import STUDIO_PACKAGE_ROOT as PACKAGE_ROOT, STUDIO_WORKFLOWS_DIR as WORKFLOWS_DIR
 
 IMAGE_LOADERS = {"LoadImage", "LoadImageMask"}
+MEDIA_LOADERS = {"LoadImage", "LoadImageMask", "LoadVideo"}
+SAVE_NODES = {"SaveImage", "SaveImageWithAlpha", "SaveVideo"}
+PLACEHOLDER_TOKEN_RE = re.compile(r"^\*[A-Z0-9_]+\*$")
 
 IMAGE_AWARE = (
     "Krea2EditGrounding", "Krea2EditGroundedEncode", "Krea2EditModelPatch",
@@ -107,6 +111,39 @@ def test_no_orphan_workflows_in_workflows_dir():
 
 
 GUARDED = sorted(WORKFLOWS_DIR / n for n in LOADED if (WORKFLOWS_DIR / n).is_file())
+
+
+@pytest.mark.parametrize("path", GUARDED, ids=lambda p: p.name)
+def test_every_workflow_has_a_save_output_node(path: Path):
+    """Every workflow must declare a Save* output node (no preview-only fallback guessing)."""
+    graph = json.loads(path.read_text(encoding="utf-8"))
+    save_nodes = [n for n in graph.values() if n.get("class_type") in SAVE_NODES]
+    assert save_nodes, (
+        f"{path.name} is missing a Save* output node (expected one of {sorted(SAVE_NODES)})."
+    )
+
+
+@pytest.mark.parametrize("path", GUARDED, ids=lambda p: p.name)
+def test_workflow_placeholders_follow_canonical_convention(path: Path):
+    """Media loaders must use *TOKEN* placeholders and literal prompt fields must use *POSITIVE PROMPT*."""
+    graph = json.loads(path.read_text(encoding="utf-8"))
+    for node_id, node in graph.items():
+        ct = node.get("class_type", "")
+        inp = node.get("inputs", {})
+        if ct in MEDIA_LOADERS:
+            val = inp.get("image") if "image" in inp else inp.get("file")
+            assert isinstance(val, str) and PLACEHOLDER_TOKEN_RE.match(val), (
+                f"{path.name} [{node_id}] {ct} must use a *TOKEN* placeholder, got {val!r}"
+            )
+        if ct == "PrimitiveStringMultiline":
+            val = inp.get("value")
+            assert val == "*POSITIVE PROMPT*", (
+                f"{path.name} [{node_id}] PrimitiveStringMultiline must be '*POSITIVE PROMPT*', got {val!r}"
+            )
+        elif ct in ("MiniMaxH3ImageToVideo", "MiniMaxH3ReferenceToVideo") and isinstance(inp.get("prompt"), str):
+            assert inp["prompt"] == "*POSITIVE PROMPT*", (
+                f"{path.name} [{node_id}] {ct}.prompt must be '*POSITIVE PROMPT*', got {inp['prompt']!r}"
+            )
 
 
 @pytest.mark.parametrize("path", GUARDED, ids=lambda p: p.name)

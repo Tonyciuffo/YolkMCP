@@ -16,14 +16,15 @@ from typing import Any
 import urllib.error
 import urllib.request
 
-from yolkmcp.core.source_utils import encode_image
+from yolkmcp.core.source_utils import (
+    AUDIO_EXTENSIONS,
+    IMAGE_EXTENSIONS,
+    VIDEO_EXTENSIONS,
+    encode_image,
+)
 
 USER_AGENT = "YolkMCP/1.0 (MCP media server; +https://opencode.ai)"
 NOT_FOUND_GRACE = 6
-
-VIDEO_EXTENSIONS = (".mp4", ".mov", ".m4v", ".webm")
-IMAGE_EXTENSIONS = (".png", ".jpg", ".jpeg", ".webp")
-AUDIO_EXTENSIONS = (".mp3", ".wav", ".m4a", ".ogg", ".flac")
 
 MEDIA_MIME_BY_EXT: dict[str, str] = {
     ".png": "image/png",

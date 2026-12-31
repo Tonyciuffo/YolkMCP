@@ -9,10 +9,13 @@ from __future__ import annotations
 import copy
 from typing import Iterable
 
+from yolkmcp.core.source_utils import classify_media_extension
+
 DEFAULT_MID_GUIDE_STRENGTH = 0.65
 DEFAULT_LOOP_CLOSING_STRENGTH = 0.85
 MAX_KEYFRAMES = 8
-MINIMAX_MAX_REFS = 9
+MINIMAX_MAX_IMAGES = 9
+MINIMAX_MAX_VIDEOS = 3
 FLUX3_REF_BUDGET_MP = 3.0
 FLUX3_LARGE_CANVAS_PIXELS = 2_000_000
 
@@ -558,36 +561,55 @@ def edit_minimax_a2v_workflow(
     uploaded_refs: list[str],
     filename_prefix: str,
 ) -> dict:
-    """Wire 0..9 LoadImage nodes into MiniMaxH3ReferenceToVideo and patch shared H3 parameters."""
-    for cond_id in ("10", "60"):
-        inputs = workflow[cond_id]["inputs"]
-        for key in [k for k in inputs if k.startswith("ref_images.")]:
-            inputs.pop(key)
+    """Wire 0..9 images and 0..3 videos into standalone a2v_minimax_h3.json and patch primitives."""
+    inputs = workflow["10"]["inputs"]
+    for key in [k for k in inputs if k.startswith(("ref_images.", "ref_videos.", "ref_video_audios."))]:
+        inputs.pop(key)
     prune_workflow_nodes(workflow, ("40",))
 
-    for idx, filename in enumerate(uploaded_refs):
-        loader_id = f"4{idx}"
-        add_workflow_node(
-            workflow,
-            loader_id,
-            "LoadImage",
-            {"image": filename},
-            title=f"Load Reference Image {idx + 1}",
-        )
-        workflow["10"]["inputs"][f"ref_images.ref_image_{idx}"] = [loader_id, 0]
-        workflow["60"]["inputs"][f"ref_images.ref_image_{idx}"] = [loader_id, 0]
+    img_idx = 0
+    vid_idx = 0
+    for filename in uploaded_refs:
+        if classify_media_extension(filename) == "video":
+            loader_id = f"5{vid_idx}"
+            comp_id = f"5{vid_idx}c"
+            add_workflow_node(
+                workflow,
+                loader_id,
+                "LoadVideo",
+                {"file": filename},
+                title=f"Load Reference Video {vid_idx + 1}",
+            )
+            add_workflow_node(
+                workflow,
+                comp_id,
+                "GetVideoComponents",
+                {"video": [loader_id, 0]},
+                title=f"Video Components {vid_idx + 1}",
+            )
+            inputs[f"ref_videos.ref_video_{vid_idx}"] = [comp_id, 0]
+            vid_idx += 1
+        else:
+            loader_id = f"4{img_idx}"
+            add_workflow_node(
+                workflow,
+                loader_id,
+                "LoadImage",
+                {"image": filename},
+                title=f"Load Reference Image {img_idx + 1}",
+            )
+            inputs[f"ref_images.ref_image_{img_idx}"] = [loader_id, 0]
+            img_idx += 1
 
-    return _apply_minimax_common(
-        workflow,
-        prompt=prompt,
-        width=width,
-        height=height,
-        frame_rate=frame_rate,
-        frame_count=frame_count,
-        seed=seed,
-        two_pass=two_pass,
-        filename_prefix=filename_prefix,
-    )
+    workflow["71"]["inputs"]["value"] = prompt
+    workflow["68"]["inputs"]["value"] = width
+    workflow["69"]["inputs"]["value"] = height
+    workflow["70"]["inputs"]["value"] = frame_count
+    workflow["61"]["inputs"]["value"] = bool(two_pass)
+    workflow["20"]["inputs"]["noise_seed"] = seed
+    workflow["34"]["inputs"]["fps"] = frame_rate
+    workflow["35"]["inputs"]["filename_prefix"] = filename_prefix
+    return workflow
 
 
 def edit_minimax_keyframes_workflow(

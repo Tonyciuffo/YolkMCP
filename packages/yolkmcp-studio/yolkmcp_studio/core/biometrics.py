@@ -329,7 +329,7 @@ def _resolve_biometric_target(
 
 
 def _read_anchor_vector(root: Path, anchor: Any) -> np.ndarray | None:
-    """Read a unit biometric vector from an anchor's wip/*.seed sidecar, with legacy inline fallback."""
+    """Read a unit biometric vector from an anchor's wip/*.seed sidecar."""
     if not isinstance(anchor, dict):
         return None
     sidecar_rel = anchor.get("sidecar")
@@ -480,7 +480,7 @@ def load_character_biometric(
       - 'Elena:face_front_l' (specific view anchor)
 
     When no view is given, computes the unit centroid dynamically in numpy across
-    all anchor sidecars (supporting legacy inline vectors read-only).
+    all anchor sidecars.
     """
     ref = reference_str.strip()
     if ref.lower().endswith((".png", ".jpg", ".jpeg", ".webp", ".bmp")) or ref.startswith(("http://", "https://", "data:")):

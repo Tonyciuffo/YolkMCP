@@ -95,7 +95,7 @@
   },
   "40": {
     "inputs": {
-      "image": "placeholder_first.png"
+      "image": "*FIRST_FRAME*"
     },
     "class_type": "LoadImage",
     "_meta": {
@@ -104,7 +104,7 @@
   },
   "41": {
     "inputs": {
-      "image": "placeholder_last.png"
+      "image": "*LAST_FRAME*"
     },
     "class_type": "LoadImage",
     "_meta": {
@@ -121,7 +121,7 @@
         "7",
         0
       ],
-      "prompt": "",
+      "prompt": "*POSITIVE PROMPT*",
       "width": 640,
       "height": 352,
       "length": 124,
@@ -284,7 +284,7 @@
         "7",
         0
       ],
-      "prompt": "",
+      "prompt": "*POSITIVE PROMPT*",
       "width": 1280,
       "height": 704,
       "length": 124,

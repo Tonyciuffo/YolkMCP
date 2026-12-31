@@ -6,6 +6,7 @@ from pathlib import Path
 from yolkmcp_studio.core.asset_checker import check_prompt
 from yolkmcp_studio.core.asset_registry import resolve_registry_size
 from yolkmcp_studio.core.comfyui_engine import (
+    check_render_limits,
     execute_comfy_workflow,
     load_workflow,
     resolve_seed,
@@ -13,7 +14,8 @@ from yolkmcp_studio.core.comfyui_engine import (
     workflow_fingerprint,
 )
 from yolkmcp_studio.core.edit_comfyui_workflow import (
-    MINIMAX_MAX_REFS,
+    MINIMAX_MAX_IMAGES,
+    MINIMAX_MAX_VIDEOS,
     align_minimax_frames,
     edit_ltx25_a2v_workflow,
     edit_ltx25_keyframes_workflow,
@@ -24,6 +26,7 @@ from yolkmcp_studio.core.edit_comfyui_workflow import (
 )
 from yolkmcp.core.errors import tool_error
 from yolkmcp.core.io_manager import normalize_reference_paths, resolve_project_root, split_paths
+from yolkmcp.core.source_utils import classify_media_extension
 from yolkmcp_studio.core.sheet_io import build_path
 from yolkmcp.core.mcp_instance import mcp
 
@@ -51,6 +54,11 @@ def _validate_video_preflight(
             f"duration and frame_rate must be positive integers "
             f"(received duration={duration}, frame_rate={frame_rate})"
         )
+    limit_err = check_render_limits(
+        None, "video", {"params": {"width": width, "height": height, "duration": duration}}
+    )
+    if limit_err:
+        return None, tool_error(limit_err)
     try:
         destination_path = build_path(name, view, ASSET_TYPE, project_root_path)
     except ValueError as e:
@@ -236,23 +244,23 @@ def render_video_comfyui_minimax_a2v(
     view: str = "",
     two_pass: bool = True,
 ) -> str:
-    """Render T2V or parallel R2V via ComfyUI MiniMax H3 -> wip/vid_{name}_{view}.mp4.
+    """Render T2V or R2V via MiniMax H3 -> wip/vid_{name}_{view}.mp4.
 
-    Parallel route (a2v_minimax_h3.json): 0 refs=T2V, 1..9 refs=R2V (<Picture 1..N>), 17k+5f.
-    For First+Last/keyframes use render_video_comfyui_minimax_keyframes.
+    Parallel route (a2v_minimax_h3.json): 0=T2V; <Picture 1..N> (max 9), <Video 1..3> (max 3),
+    1-based per type, 17k+5f. Keyframes: render_video_comfyui_minimax_keyframes.
 
     Args:
-        prompt: Brief citing <Picture 1..N> for refs.
+        prompt: Brief (<Picture 1..N>/<Video 1..3>).
         name: Asset name.
         project_root: Project root path. REQUIRED.
-        references: 0..9 ref images (empty=T2V).
+        references: 0..9 images / 0..3 videos.
         width: Width px (0=registry).
         height: Height px (0=registry).
-        duration: Seconds (snapped to 17k+5f).
-        frame_rate: FPS (24 native).
+        duration: Seconds.
+        frame_rate: FPS.
         seed: Seed (-1=random).
         view: View suffix.
-        two_pass: True=2-pass; False=Pass1+3D upscaler HD.
+        two_pass: True=2-pass; False=Pass1+upscaler.
     """
     pre, err = _validate_video_preflight(prompt, name, project_root, view, width, height, duration, frame_rate)
     if err or pre is None:
@@ -260,14 +268,21 @@ def render_video_comfyui_minimax_a2v(
     project_root_path, destination_path, prompt, width, height = pre
 
     ref_list = split_paths(references)
-    if len(ref_list) > MINIMAX_MAX_REFS:
+    vid_count = sum(1 for r in ref_list if classify_media_extension(r) == "video")
+    img_count = len(ref_list) - vid_count
+    if img_count > MINIMAX_MAX_IMAGES:
         return tool_error(
-            f"render_video_comfyui_minimax_a2v accepts at most {MINIMAX_MAX_REFS} references "
-            f"(received {len(ref_list)})."
+            f"render_video_comfyui_minimax_a2v accepts at most {MINIMAX_MAX_IMAGES} image references "
+            f"(received {img_count})."
+        )
+    if vid_count > MINIMAX_MAX_VIDEOS:
+        return tool_error(
+            f"render_video_comfyui_minimax_a2v accepts at most {MINIMAX_MAX_VIDEOS} video references "
+            f"(received {vid_count})."
         )
     uploaded_refs: list[str] = []
     if ref_list:
-        uploaded_refs, err = upload_references(ref_list, project_root_path)
+        uploaded_refs, err = upload_references(ref_list, project_root_path, allow_video=True)
         if err:
             return err
 

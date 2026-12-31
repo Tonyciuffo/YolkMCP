@@ -314,7 +314,7 @@
   },
   "226": {
     "inputs": {
-      "image": ""
+      "image": "*REFERENCE_1*"
     },
     "class_type": "LoadImage",
     "_meta": {
@@ -336,7 +336,7 @@
   },
   "229": {
     "inputs": {
-      "value": ""
+      "value": "*POSITIVE PROMPT*"
     },
     "class_type": "PrimitiveStringMultiline",
     "_meta": {
@@ -345,7 +345,7 @@
   },
   "230": {
     "inputs": {
-      "image": ""
+      "image": "*BASE_IMAGE*"
     },
     "class_type": "LoadImage",
     "_meta": {
@@ -354,7 +354,7 @@
   },
   "231": {
     "inputs": {
-      "image": ""
+      "image": "*MASK_IMAGE*"
     },
     "class_type": "LoadImage",
     "_meta": {

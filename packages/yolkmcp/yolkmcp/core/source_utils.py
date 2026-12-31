@@ -19,6 +19,25 @@ SOURCE_FILE_URI = "file_uri"
 SOURCE_BLOB = "blob"
 SOURCE_PATH_OR_BASE64 = "path_or_base64"
 
+IMAGE_EXTENSIONS: tuple[str, ...] = (".png", ".jpg", ".jpeg", ".webp")
+VIDEO_EXTENSIONS: tuple[str, ...] = (".mp4", ".mov", ".m4v", ".webm")
+AUDIO_EXTENSIONS: tuple[str, ...] = (".mp3", ".wav", ".m4a", ".ogg", ".flac")
+
+
+def classify_media_extension(path: str | Path) -> str:
+    """Return 'video', 'audio', 'image', or '' from a local path or URL string suffix."""
+    text = str(path or "").strip()
+    if not text:
+        return ""
+    suffix = Path(text.split("?", 1)[0].split("#", 1)[0]).suffix.lower()
+    if suffix in VIDEO_EXTENSIONS:
+        return "video"
+    if suffix in AUDIO_EXTENSIONS:
+        return "audio"
+    if suffix in IMAGE_EXTENSIONS or suffix == ".bmp":
+        return "image"
+    return ""
+
 
 def classify_source(value: str) -> str:
     """Classify a string that names an image/media source by its URI scheme.

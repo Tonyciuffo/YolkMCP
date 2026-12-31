@@ -340,7 +340,7 @@
   },
   "226": {
     "inputs": {
-      "image": ""
+      "image": "*REFERENCE_1*"
     },
     "class_type": "LoadImage",
     "_meta": {
@@ -362,7 +362,7 @@
   },
   "229": {
     "inputs": {
-      "value": ""
+      "value": "*POSITIVE PROMPT*"
     },
     "class_type": "PrimitiveStringMultiline",
     "_meta": {

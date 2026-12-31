@@ -16,7 +16,7 @@ from yolkmcp_studio.core import comfyui_client
 from yolkmcp.core.errors import tool_error
 from yolkmcp.core.io_manager import resolve_path, resolve_workflow_path
 from yolkmcp.core.load_config import WORKFLOWS_DIR, get_config
-from yolkmcp.core.source_utils import probe_video_info_ffprobe
+from yolkmcp.core.source_utils import classify_media_extension, probe_video_info_ffprobe
 
 
 # ==========================================
@@ -28,12 +28,78 @@ def resolve_reference(reference: str, project_root: str | Path) -> str:
     return comfyui_client.upload_image(path)
 
 
+def _probe_ref_dimensions(path: Path, media_kind: str) -> tuple[int, int]:
+    """Read (width, height) from image/video headers; fail-open to (0, 0) on stub/unreadable files."""
+    try:
+        if media_kind == "video":
+            try:
+                from yolkmcp_studio.core.video_utils import probe_video_info
+                info = probe_video_info(path)
+            except ImportError:
+                info = probe_video_info_ffprobe(path)
+            return int(info.get("width") or 0), int(info.get("height") or 0)
+        from PIL import Image
+        with Image.open(path) as im:
+            return int(im.size[0]), int(im.size[1])
+    except Exception:  # noqa: BLE001
+        return 0, 0
+
+
+def check_render_limits(
+    cfg: dict | None,
+    asset_type: str,
+    metadata: dict[str, Any] | None,
+) -> str | None:
+    """Return a concise error reason when planned output exceeds `comfyui.limits`, else None."""
+    params = metadata.get("params") if isinstance(metadata, dict) else None
+    if not isinstance(params, dict):
+        return None
+    limits = comfyui_client.resolve_render_limits(cfg)
+    try:
+        w = int(params.get("width") or 0)
+        h = int(params.get("height") or 0)
+    except (TypeError, ValueError):
+        w, h = 0, 0
+    planned = w * h
+
+    if asset_type == "image":
+        cap = limits["max_image_pixels"]
+        if cap > 0 and planned > cap:
+            return (
+                f"Requested image size {w}x{h} ({planned / 1e6:.2f} MP) exceeds "
+                f"comfyui.limits.max_image_pixels ({cap / 1e6:.2f} MP). "
+                "Resize with image_transform or tile via canvas_slice."
+            )
+    elif asset_type == "video":
+        cap_px = limits["max_video_pixels"]
+        if cap_px > 0 and planned > cap_px:
+            return (
+                f"Requested video resolution {w}x{h} ({planned / 1e6:.2f} MP) exceeds "
+                f"comfyui.limits.max_video_pixels ({cap_px / 1e6:.2f} MP)."
+            )
+        dur = params.get("duration")
+        cap_sec = limits["max_video_seconds"]
+        if (
+            cap_sec > 0
+            and isinstance(dur, (int, float))
+            and not isinstance(dur, bool)
+            and dur > cap_sec
+        ):
+            return (
+                f"Requested video duration {dur}s exceeds "
+                f"comfyui.limits.max_video_seconds ({cap_sec}s)."
+            )
+    return None
+
+
 def upload_references(
     references: list[str] | tuple[str, ...] | str,
     project_root: str | Path,
     resolver: Any = None,
+    *,
+    allow_video: bool = False,
 ) -> tuple[list[str] | None, str | None]:
-    """Health check ComfyUI and upload reference image(s).
+    """Health check ComfyUI, validate media type & ref pixel limit, and upload reference(s).
 
     Returns:
         (uploaded_filenames_list, None) on success, or (None, error_message) on failure.
@@ -42,11 +108,34 @@ def upload_references(
         return None, tool_error("ComfyUI is not reachable. Check if it is running.")
     from yolkmcp.core.io_manager import split_paths
     ref_list = split_paths(references) if isinstance(references, str) else list(references)
-    resolve_fn = resolver or resolve_reference
+    max_ref_px = comfyui_client.resolve_render_limits().get("max_ref_pixels", 0)
+    custom_resolver = resolver is not None and resolver is not resolve_reference
     uploaded = []
     for ref in ref_list:
+        media_kind = classify_media_extension(ref)
+        if media_kind == "video" and not allow_video:
+            return None, tool_error(
+                f"Reference '{ref}' is a video file; this tool accepts image references only."
+            )
+        if media_kind == "audio":
+            return None, tool_error(
+                f"Reference '{ref}' is an audio file; audio references are not supported on this tool."
+            )
         try:
-            uploaded.append(resolve_fn(ref, project_root))
+            if custom_resolver:
+                uploaded.append(resolver(ref, project_root))
+                continue
+            path = resolve_path(ref, str(project_root), is_file=True)
+            if max_ref_px > 0:
+                rw, rh = _probe_ref_dimensions(path, media_kind)
+                if rw * rh > max_ref_px:
+                    hint = "video_conform" if media_kind == "video" else "image_transform"
+                    return None, tool_error(
+                        f"Reference '{ref}' is {rw}x{rh} ({rw * rh / 1e6:.2f} MP), exceeding "
+                        f"comfyui.limits.max_ref_pixels ({max_ref_px / 1e6:.2f} MP). "
+                        f"Conform it first with {hint}."
+                    )
+            uploaded.append(comfyui_client.upload_image(path))
         except FileNotFoundError as e:
             msg = str(e) if str(e) else str(ref)
             return None, tool_error(f"Reference not found: {msg}")
@@ -181,6 +270,11 @@ def execute_comfy_workflow(
             tool_error(f"Workflow graph has dangling links: {', '.join(dangling)}"), seed
         )
 
+    active_cfg = get_config()
+    limit_err = check_render_limits(active_cfg, asset_type, metadata)
+    if limit_err:
+        return with_seed(tool_error(limit_err), seed)
+
     write_seed_sidecar(destination_path, seed, tool=tool, metadata=metadata, reset_qa=True)
 
     if not comfyui_client.is_healthy():
@@ -188,7 +282,6 @@ def execute_comfy_workflow(
             tool_error("ComfyUI is not reachable. Check if it is running."), seed
         )
 
-    active_cfg = get_config()
     max_concurrent = active_cfg.get("comfyui", {}).get("max_concurrent", 1)
     try:
         qs = comfyui_client.queue_status()

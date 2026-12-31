@@ -62,6 +62,26 @@ def __getattr__(name: str):
 
 VALID_UNLOAD_POLICIES = ("never", "video", "heavy", "always")
 HEAVY_RENDER_MIN_PIXELS = 3_000_000
+DEFAULT_RENDER_LIMITS: dict[str, int] = {
+    "max_image_pixels": 16_800_000,
+    "max_ref_pixels": 16_800_000,
+    "max_video_pixels": 8_300_000,
+    "max_video_seconds": 30,
+}
+
+
+def resolve_render_limits(cfg: dict | None = None) -> dict[str, int]:
+    """Return validated comfyui.limits budget dict (0 disables a limit; invalid falls back to default)."""
+    limits = dict(DEFAULT_RENDER_LIMITS)
+    root = cfg if cfg is not None else get_config()
+    comfy_cfg = root.get("comfyui", {}) if isinstance(root, dict) else {}
+    raw = comfy_cfg.get("limits") if isinstance(comfy_cfg, dict) else None
+    if isinstance(raw, dict):
+        for key in DEFAULT_RENDER_LIMITS:
+            val = raw.get(key)
+            if isinstance(val, int) and not isinstance(val, bool) and val >= 0:
+                limits[key] = val
+    return limits
 
 
 def resolve_unload_policy(cfg: dict | None = None) -> str:
@@ -294,12 +314,14 @@ def poll_result(prompt_id: str, asset_type: str = "image") -> dict:
 
             outputs = entry.get("outputs", {})
             for node_output in outputs.values():
-                if "images" in node_output:
-                    return node_output["images"][0]
-                if "videos" in node_output:
-                    return node_output["videos"][0]
-                if "gifs" in node_output:
-                    return node_output["gifs"][0]
+                for key in ("images", "videos", "gifs"):
+                    items = node_output.get(key)
+                    if items and items[0].get("type", "output") == "output":
+                        return items[0]
+            if status.get("completed") or status.get("status_str") == "success":
+                raise RuntimeError(
+                    f"ComfyUI workflow completed without a Save* output node (prompt_id={prompt_id})"
+                )
 
         time.sleep(poll_interval)
 
