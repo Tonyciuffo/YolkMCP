@@ -90,17 +90,27 @@ def _write_compiled_sheet(tmp_path: Path, asset_type: str, name: str) -> Path:
 
 
 class TestAssetSheet:
-    def test_extracts_reference_image_via_aliases_and_ignores_prose_notes(self, tmp_path):
+    def test_extracts_reference_image_strict_label_and_ignores_prose_notes(self, tmp_path):
         wip = tmp_path / "wip"
         wip.mkdir(parents=True)
         sheet_path = wip / "char_eve_sheet.md"
         sheet_path.write_text(
-            "# Eve\n\n## Profile\n- **Name:** Eve\n- **Source Reference:** `input/Eve.jpg`\n",
+            "# Eve\n\n## Profile\n- **Name:** Eve\n- **Reference Image:** `input/Eve.jpg`\n",
             encoding="utf-8",
         )
         sheet = AssetSheet.load(tmp_path, "char", "eve")
         assert sheet is not None
         assert sheet.reference_image == "input/Eve.jpg"
+
+        # Non-canonical alias is ignored (strict Reference Image label contract)
+        alias_path = wip / "char_eve_alias_sheet.md"
+        alias_path.write_text(
+            "# Eve\n\n## Profile\n- **Name:** Eve\n- **Source Reference:** `input/Eve.jpg`\n",
+            encoding="utf-8",
+        )
+        alias_sheet = AssetSheet.load(tmp_path, "char", "eve_alias")
+        assert alias_sheet is not None
+        assert alias_sheet.reference_image == ""
 
         # Descriptive prose in Reference Image is ignored (returns '')
         prop_path = wip / "prop_teapot_sheet.md"
@@ -155,10 +165,24 @@ class TestAssetSheet:
         sheet = AssetSheet.load(tmp_path, "char", "eve")
         assert sheet is not None
         issues = sheet.issues()
-        assert any("missing field" in iss for iss in issues)
-        assert any("Source Reference" in iss for iss in issues)
-        assert any("reference image not found" in iss for iss in issues)
+        assert any("missing field 'Reference Image'" in iss for iss in issues)
         assert any("prompt for view 'face_front_l'" in iss for iss in issues)
+
+        missing_ref_path = wip / "char_eva_sheet.md"
+        missing_ref_path.write_text(
+            "# Eva\n\n## Profile\n- **Name:** Eva\n- **Reference Image:** `input/Eva.jpg`\n",
+            encoding="utf-8",
+        )
+        eva_sheet = AssetSheet.load(tmp_path, "char", "eva")
+        assert eva_sheet is not None
+        assert any("reference image not found" in iss for iss in eva_sheet.issues())
+
+    def test_sheet_templates_declare_canonical_reference_image_label(self):
+        from yolkmcp.core.io_manager import resolve_template_path
+
+        for tmpl in ("character_template.md", "location_template.md", "prop_template.md"):
+            text = resolve_template_path(tmpl).read_text(encoding="utf-8")
+            assert "- **Reference Image:**" in text, f"{tmpl} missing canonical '- **Reference Image:**' field"
 
     @pytest.mark.parametrize("asset_type", ("char", "loc", "prop"))
     def test_fully_compiled_sheet_has_zero_issues_and_full_diff_ratio(self, tmp_path, asset_type):

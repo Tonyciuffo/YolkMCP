@@ -206,6 +206,18 @@ def evaluate_landmark_pose(
             "upper_body_rear: yaw estimated from shoulder span; "
             "pair with visual check or compare_images on opposite views"
         )
+    elif (
+        hip_tt is None
+        and head_tt is not None
+        and sh_tt is not None
+        and ((90.0 < head_tt < 270.0) or (90.0 < sh_tt < 270.0))
+    ):
+        spread = abs(compute_turntable_delta_deg(head_tt, sh_tt) or 0.0)
+        if spread >= 25.0:
+            result["note"] = (
+                f"upper_body_rear_spread: head ({head_tt}°) and shoulders ({sh_tt}°) "
+                f"diverge by {spread:.1f}° without hip anchor; verify angle visually"
+            )
     return result
 
 

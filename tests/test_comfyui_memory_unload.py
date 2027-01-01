@@ -67,7 +67,7 @@ class TestFreeMemory:
         assert comfyui_client.free_memory() is True
         assert resp.read_called is True
         req = captured["req"]
-        assert req.full_url == f"{comfyui_client.BASE_URL}/free"
+        assert req.full_url == f"{comfyui_client.get_base_url()}/free"
         assert req.get_method() == "POST"
         assert {k.lower(): v for k, v in req.header_items()}["content-type"] == "application/json"
         assert json.loads(req.data.decode("utf-8")) == {"unload_models": True, "free_memory": True}

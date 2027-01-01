@@ -52,17 +52,6 @@ def get_max_attempts() -> int:
     return int(_higgsfield_cfg().get("timeout", {}).get("max_attempts", 180))
 
 
-def __getattr__(name: str):
-    if name == "BASE_URL":
-        return get_base_url()
-    if name == "KEY_VAR":
-        return get_key_var()
-    if name == "POLL_INTERVAL":
-        return get_poll_interval()
-    if name == "MAX_ATTEMPTS":
-        return get_max_attempts()
-    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
-
 MODEL_MINIMAX_HS_I2V = "minimax/h3-highspeed/image-to-video"
 MODEL_MINIMAX_HS_T2V = "minimax/h3-highspeed/text-to-video"
 MODEL_MINIMAX_HS_R2V = "minimax/h3-highspeed/reference-to-video"

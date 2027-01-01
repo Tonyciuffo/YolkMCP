@@ -76,13 +76,6 @@ def clean_value(value: str) -> str:
 # REFERENCE IMAGE
 # ==========================================
 REFERENCE_LABEL = "Reference Image"
-REFERENCE_ALIASES = (
-    "reference image",
-    "source reference",
-    "visual reference",
-    "image reference",
-    "reference",
-)
 
 
 # ==========================================
@@ -138,24 +131,20 @@ class AssetSheet:
     def reference_image(self) -> str:
         """The declared reference image path, or '' when absent, a placeholder, or a text note."""
         valid_exts = {".png", ".jpg", ".jpeg", ".webp", ".bmp"}
-        for alias in REFERENCE_ALIASES:
-            val = self.field(alias)
-            if not val:
-                continue
-            clean_ref = val.strip().strip("'\"`")
-            if not clean_ref or "\n" in clean_ref or "\r" in clean_ref or len(clean_ref) > 260:
-                continue
-            if clean_ref.startswith(("data:image/", "http://", "https://")):
-                if " " not in clean_ref:
-                    return clean_ref
-                continue
-            suffix = Path(clean_ref).suffix.lower()
-            if suffix in valid_exts:
-                if " " in clean_ref:
-                    if any(c in clean_ref for c in ",;:!?()") or len(clean_ref.split()) > 3:
-                        continue
-                return clean_ref
-        return ""
+        val = self.field(REFERENCE_LABEL)
+        if not val:
+            return ""
+        clean_ref = val.strip().strip("'\"`")
+        if not clean_ref or "\n" in clean_ref or "\r" in clean_ref or len(clean_ref) > 260:
+            return ""
+        if clean_ref.startswith(("data:image/", "http://", "https://")):
+            return clean_ref if " " not in clean_ref else ""
+        suffix = Path(clean_ref).suffix.lower()
+        if suffix not in valid_exts:
+            return ""
+        if " " in clean_ref and (any(c in clean_ref for c in ",;:!?()") or len(clean_ref.split()) > 3):
+            return ""
+        return clean_ref
 
     def _view_labels(self, view: str) -> list[str]:
         labels = []
@@ -264,23 +253,6 @@ class AssetSheet:
         for tmpl_label, tmpl_default in template_fields:
             tmpl_lower = tmpl_label.lower()
             total_fields += 1
-            if tmpl_lower == REFERENCE_LABEL.lower():
-                ref_val = ""
-                found_alias = False
-                for alias in REFERENCE_ALIASES:
-                    if alias in sheet_field_map:
-                        found_alias = True
-                        ref_val = sheet_field_map[alias]
-                        break
-                if not found_alias:
-                    missing_labels.append(tmpl_label)
-                    uncompiled_fields.append(tmpl_label)
-                elif not ref_val or ref_val == tmpl_default or find_unresolved_slots(ref_val):
-                    uncompiled_fields.append(tmpl_label)
-                else:
-                    compiled_fields += 1
-                continue
-
             if tmpl_lower not in sheet_field_map:
                 missing_labels.append(tmpl_label)
                 uncompiled_fields.append(tmpl_label)
@@ -305,26 +277,15 @@ class AssetSheet:
         """What this sheet misses or misnames against its template and registry entry."""
         found: list[str] = []
         present = {label.lower() for label, _ in self.fields}
-        ref_hit = next(
-            (hit for hit in (self.labelled(a) for a in REFERENCE_ALIASES) if hit and clean_value(hit[1])),
-            None,
-        )
 
         for label in self.template_labels():
             low = label.lower()
             if low in present:
                 continue
-            if low == REFERENCE_LABEL.lower() and ref_hit:
-                continue
             if self._view_labels_for(label):
                 continue
             found.append(f"missing field '{label}' (declared by the template)")
 
-        if ref_hit and ref_hit[0].lower() != REFERENCE_LABEL.lower():
-            found.append(
-                f"reference image declared as '{ref_hit[0]}'; read as '{REFERENCE_LABEL}' "
-                f"-> {clean_value(ref_hit[1])}"
-            )
         ref = self.reference_image
         if ref and self.project_root is not None:
             try:

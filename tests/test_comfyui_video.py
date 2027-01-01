@@ -925,10 +925,9 @@ class TestComfyUIVideoEngineAndConfig:
         timeout_cfg = cfg["comfyui"]["timeout"]
         expected_image = (timeout_cfg["image"]["poll_interval"], timeout_cfg["image"]["max_attempts"])
         expected_video = (timeout_cfg["video"]["poll_interval"], timeout_cfg["video"]["max_attempts"])
-        assert comfyui_client.POLL_PROFILES["image"] == expected_image
-        assert comfyui_client.POLL_PROFILES["video"] == expected_video
-        assert comfyui_client.DEFAULT_POLL_INTERVAL == expected_image[0]
-        assert comfyui_client.DEFAULT_MAX_ATTEMPTS == expected_image[1]
+        profiles = comfyui_client.get_poll_profiles()
+        assert profiles["image"] == expected_image
+        assert profiles["video"] == expected_video
 
         # Profile reader respects custom dicts and falls back safely on invalid values
         custom = {"image": {"poll_interval": 2.5, "max_attempts": 10}, "video": {"poll_interval": True, "max_attempts": -1}}

@@ -29,7 +29,7 @@ from yolkmcp.core.io_manager import read_seed_sidecar, split_paths
 from yolkmcp_studio.packs.cloud.cloud_status import cloud_status
 from yolkmcp_studio.packs.cloud.cloud_video_render import render_video_cloud_minimax, render_video_cloud_seedance_r2v
 
-KEY_VAR = atlascloud_client.KEY_VAR
+KEY_VAR = atlascloud_client.get_key_var()
 
 
 def _write_synthetic_mp4(dest: Path, width: int, height: int, frames: int = 4, fps: float = 24.0, ramp: bool = False) -> Path:
@@ -156,16 +156,17 @@ class TestApiKeyResolution:
         assert atlascloud_client.api_key(proj_a) == "secret-a"
 
     def test_higgsfield_key_project_scoped_and_validates_colon(self, monkeypatch, tmp_path):
-        monkeypatch.setenv(higgsfield_client.KEY_VAR, "env-id:env-sec-ignored")
-        with pytest.raises(higgsfield_client.HiggsfieldError, match=higgsfield_client.KEY_VAR):
+        hf_key_var = higgsfield_client.get_key_var()
+        monkeypatch.setenv(hf_key_var, "env-id:env-sec-ignored")
+        with pytest.raises(higgsfield_client.HiggsfieldError, match=hf_key_var):
             higgsfield_client.api_key(tmp_path)
 
         for bad in ("missing-colon", ":", "onlyid:", ":onlysec"):
-            (tmp_path / ".env").write_text(f"{higgsfield_client.KEY_VAR}={bad}\n", encoding="utf-8")
+            (tmp_path / ".env").write_text(f"{hf_key_var}={bad}\n", encoding="utf-8")
             with pytest.raises(higgsfield_client.HiggsfieldError, match="<KEY_ID>:<KEY_SECRET>"):
                 higgsfield_client.api_key(tmp_path)
 
-        (tmp_path / ".env").write_text(f'{higgsfield_client.KEY_VAR}="id-1:sec-2"\n', encoding="utf-8")
+        (tmp_path / ".env").write_text(f'{hf_key_var}="id-1:sec-2"\n', encoding="utf-8")
         assert higgsfield_client.api_key(tmp_path) == "id-1:sec-2"
 
 

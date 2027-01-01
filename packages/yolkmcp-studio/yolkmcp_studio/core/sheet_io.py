@@ -20,6 +20,19 @@ from yolkmcp_studio.core.asset_registry import (
 )
 
 
+_SEED_LINE_BODY = r"\*Seed:(?:\*\s*(?P<after>.*?)|\s+(?P<inside>.*?)\*)"
+_SEED_LINE_RE = re.compile(rf"^{_SEED_LINE_BODY}$")
+
+
+def parse_seed_line(line: str) -> str | None:
+    """Extract seed value from `*Seed:* value` or `*Seed: value*`, or None when not a seed line."""
+    m = _SEED_LINE_RE.match(line)
+    if not m:
+        return None
+    val = m.group("after") if m.group("after") is not None else m.group("inside")
+    return val.strip()
+
+
 def build_path(name: str, view: str, asset_type: str, project_root: str | Path) -> str:
     """Construct destination path inside wip/ from structured asset parameters."""
     from yolkmcp_studio.core.asset_checker import normalize_asset_name
@@ -180,8 +193,8 @@ def sync_sheet_media_md(
                     content = re.sub(raw_pattern, filled_tag, content)
 
                 if seed_val:
-                    seed_pat = rf"(!\[{re.escape(m_label)}\]\([^\)]+\)\s*\n\*Seed:\*)[^\n]*"
-                    content = re.sub(seed_pat, rf"\g<1> {seed_val}", content)
+                    seed_pat = rf"(!\[{re.escape(m_label)}\]\([^\)]+\)\s*\n)\*Seed:(?:\*[^\n]*|\s+[^\n]*\*)"
+                    content = re.sub(seed_pat, rf"\g<1>*Seed:* {seed_val}", content)
 
     elif asset_type == "sb":
         scene_matches = re.finditer(r"##\s+Scene\s+(\d+)", content)
@@ -201,8 +214,8 @@ def sync_sheet_media_md(
                 content = content.replace(pre + tag + post, pre + new_tag + post, 1)
 
             if seed_val:
-                seed_pat = rf"(!\[Scene\s+{scene_num}\]\([^\)]+\)\s*\n\*Seed:\*)[^\n]*"
-                content = re.sub(seed_pat, rf"\g<1> {seed_val}", content)
+                seed_pat = rf"(!\[Scene\s+{scene_num}\]\([^\)]+\)\s*\n)\*Seed:(?:\*[^\n]*|\s+[^\n]*\*)"
+                content = re.sub(seed_pat, rf"\g<1>*Seed:* {seed_val}", content)
 
     if content != original:
         md_path.write_text(content, encoding="utf-8")

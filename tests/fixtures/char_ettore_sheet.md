@@ -51,13 +51,13 @@ Replace each ![Img]() placeholder with the corresponding render path in this ord
 - **Full-body hero pose:** hyper-realistic full figure hero stance, hector trojan champion, bronze scale cuirass, blue pteruges, bronze greaves with lion knees, long spear, figure-eight shield with bull emblem, dawn battlefield lighting, 768x1280, 8k detail
 - **Outfit and equipment detail:** hyper-realistic macro detail, Trojan bronze scale cuirass over woven linen, blue leather pteruges, lion-head bronze knee guard and cloak brooch, crisp texture, soft studio light, 8k detail
 
-![Img](wip/char_ettore_face_expressive.png)
+![Expressive Close-Up](wip/char_ettore_face_expressive.png)
 *Seed:* 7878
 
-![Img](wip/char_ettore_hero_pose.png)
+![Hero Pose](wip/char_ettore_hero_pose.png)
 *Seed:* 7878
 
-![Img](wip/char_ettore_gear_detail.png)
+![Outfit & Gear Detail](wip/char_ettore_gear_detail.png)
 *Seed:* 7878
 
 ## Study Reference - Prompt
@@ -65,11 +65,11 @@ Replace each ![Img]() placeholder with the corresponding render path in this ord
 - **Body 3/4 left studio anchor:** hyper-realistic full figure standing 3/4 left 45 degrees, hector in bronze scale cuirass and blue pteruges, relaxed standing stance, neutral grey studio backdrop, camera-left key light, 768x1280, 8k detail
 - **Body rear 3/4 right studio reference:** hyper-realistic full figure standing rear 3/4 right 225 degrees, back of bronze scale armor, dark wavy hair at nape, blue wool chitoniskos, leather boots, neutral grey studio backdrop, 768x1280, 8k detail
 
-![Img](wip/char_ettore_face_front_l.png)
+![Face 3/4 Left (45°)](wip/char_ettore_face_front_l.png)
 *Seed:* 7878
 
-![Img](wip/char_ettore_body_front_l.png)
+![Body 3/4 Left (45°)](wip/char_ettore_body_front_l.png)
 *Seed:* 7878
 
-![Img](wip/char_ettore_body_rear_r.png)
+![Body Rear 3/4 Right (225°)](wip/char_ettore_body_rear_r.png)
 *Seed:* 7878

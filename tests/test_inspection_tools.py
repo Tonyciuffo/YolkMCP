@@ -925,6 +925,21 @@ def test_evaluate_landmark_pose_turntable_source_and_visibility_edge_cases():
     assert "note" not in fb
     assert "note" not in cu
 
+    # 6b. Upper-body rear with YuNet firing (yunet_faces=1) and head/shoulder divergence >= 25 deg
+    rear_spread = evaluate_landmark_pose(
+        _make_pose_landmarks(shoulder_deg=233.7, hip_deg=None, head_deg=262.6, ankle_y=None, foot_y=None),
+        yunet_faces=1,
+    )
+    assert rear_spread["angles"]["turntable_source"] == "head"
+    assert "upper_body_rear_spread" in rear_spread["note"]
+
+    # Coherent rear close-up (spread 21.3 deg < 25 deg) stays clean (no note)
+    rear_ok = evaluate_landmark_pose(
+        _make_pose_landmarks(shoulder_deg=219.7, hip_deg=None, head_deg=241.0, ankle_y=None, foot_y=None),
+        yunet_faces=1,
+    )
+    assert "note" not in rear_ok
+
     # 7. No visible symmetrical landmark pairs -> estimated_turntable_deg & turntable_source are None
     empty = evaluate_landmark_pose(
         _make_pose_landmarks(shoulder_deg=None, hip_deg=None, head_deg=None, ankle_y=None, foot_y=None),

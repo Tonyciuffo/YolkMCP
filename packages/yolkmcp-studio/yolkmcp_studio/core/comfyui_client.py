@@ -48,18 +48,6 @@ def get_poll_profiles() -> dict[str, tuple[int | float, int]]:
     }
 
 
-def __getattr__(name: str):
-    if name == "BASE_URL":
-        return get_base_url()
-    if name == "POLL_PROFILES":
-        return get_poll_profiles()
-    if name == "DEFAULT_POLL_INTERVAL":
-        return get_poll_profiles()["image"][0]
-    if name == "DEFAULT_MAX_ATTEMPTS":
-        return get_poll_profiles()["image"][1]
-    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
-
-
 VALID_UNLOAD_POLICIES = ("never", "video", "heavy", "always")
 HEAVY_RENDER_MIN_PIXELS = 3_000_000
 DEFAULT_RENDER_LIMITS: dict[str, int] = {

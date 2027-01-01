@@ -120,10 +120,8 @@ def grid_slice_image(
     source_path: Union[str, Path],
     output_paths: dict[str, Union[str, Path]],
     target_quadrant_size: tuple[int, int] | None = None,
-    h_slices: int = 2,
-    v_slices: int = 2,
-    cols: int | None = None,
-    rows: int | None = None,
+    cols: int = 2,
+    rows: int = 2,
 ) -> dict[str, Path]:
     """Slice an NxM grid canvas or strip into individual cell files in row-major order.
 
@@ -134,24 +132,18 @@ def grid_slice_image(
         source_path: The composite canvas or strip image.
         output_paths: Dict mapping cell key ("q1", "q2", "q3", "q4", ...) to output file path.
         target_quadrant_size: Desired dimensions for each sliced image (optional).
-        h_slices: Horizontal slice count. Default 2.
-        v_slices: Vertical slice count. Default 2.
-        cols: Alias for h_slices.
-        rows: Alias for v_slices.
+        cols: Number of horizontal columns. Default 2.
+        rows: Number of vertical rows. Default 2.
 
     Returns:
         Dict mapping cell key to saved Path.
     """
-    if cols is not None:
-        h_slices = cols
-    if rows is not None:
-        v_slices = rows
-    h_slices = max(1, h_slices)
-    v_slices = max(1, v_slices)
+    cols = max(1, cols)
+    rows = max(1, rows)
     with Image.open(source_path) as img:
         img.load()
         w, h = img.size
-        boxes = dict(grid_cell_boxes(w, h, h_slices, v_slices))
+        boxes = dict(grid_cell_boxes(w, h, cols, rows))
 
         saved = {}
         for q_key, out_path in output_paths.items():

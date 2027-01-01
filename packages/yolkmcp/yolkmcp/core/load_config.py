@@ -96,11 +96,6 @@ def get_config() -> dict[str, Any]:
     return _config_cache
 
 
-def load_config() -> dict[str, Any]:
-    """Alias for `get_config()`."""
-    return get_config()
-
-
 def get_config_source() -> Path:
     """Return the path of the active configuration file (loading if needed)."""
     get_config()

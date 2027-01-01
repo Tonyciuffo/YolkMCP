@@ -436,8 +436,8 @@ class TestStoryboardSubjectsCanonicalPresentation:
         assert any("missing subjects" in w for w in warnings)
 
 
-def test_match_images_suffix_no_name_collision():
-    """An asset named 'wide_river' or 'front_door' must not match 'wide' or 'front' by substring."""
+def test_match_images_requires_canonical_declared_view():
+    """Slots match strictly via explicit declared_view alt text (no legacy filename regex fallback)."""
     view_to_slot = {
         "wide": "img_wide",
         "detail_1": "img_det1",
@@ -447,17 +447,19 @@ def test_match_images_suffix_no_name_collision():
     view_to_prompt = {v: f"prompt_{v}" for v in view_to_slot}
 
     images = [
-        {"filename": "loc_wide_river_wide.png", "full_path": "loc_wide_river_wide.png", "prompt": "", "description": "d", "seed": 1},
-        {"filename": "loc_wide_river_detail_1.png", "full_path": "loc_wide_river_detail_1.png", "prompt": "", "description": "d", "seed": 2},
-        {"filename": "loc_wide_river_detail_2.png", "full_path": "loc_wide_river_detail_2.png", "prompt": "", "description": "d", "seed": 3},
-        {"filename": "loc_wide_river_overhead.png", "full_path": "loc_wide_river_overhead.png", "prompt": "", "description": "d", "seed": 4},
+        {"filename": "loc_wide_river_wide.png", "full_path": "loc_wide_river_wide.png", "declared_view": "Wide", "prompt": "", "description": "d", "seed": 1},
+        {"filename": "loc_wide_river_detail_1.png", "full_path": "loc_wide_river_detail_1.png", "declared_view": "Detail 1", "prompt": "", "description": "d", "seed": 2},
+        {"filename": "loc_wide_river_detail_2.png", "full_path": "loc_wide_river_detail_2.png", "declared_view": "Detail 2", "prompt": "", "description": "d", "seed": 3},
+        {"filename": "loc_wide_river_overhead.png", "full_path": "loc_wide_river_overhead.png", "declared_view": "Overhead", "prompt": "", "description": "d", "seed": 4},
+        {"filename": "loc_wide_river_wide_extra.png", "full_path": "loc_wide_river_wide_extra.png", "prompt": "", "description": "d", "seed": 5},
+        {"filename": "loc_wide_river_unknown.png", "full_path": "loc_wide_river_unknown.png", "declared_view": "Unknown Label", "prompt": "", "description": "d", "seed": 6},
     ]
 
     image_slots, prompt_slots, unmatched, collisions = match_images_to_slots(
         images, view_to_slot, view_to_prompt, "loc"
     )
 
-    assert len(unmatched) == 0
+    assert unmatched == ["loc_wide_river_wide_extra.png", "loc_wide_river_unknown.png"]
     assert len(collisions) == 0
     assert len(image_slots) == 4
     assert image_slots["img_wide"] == "loc_wide_river_wide.png"
@@ -524,6 +526,10 @@ class TestDocLayoutHtml:
         assert "img src" in result
 
     def _full_char_sheet_md(self, images):
+        labels = [
+            "Expressive Close-Up", "Hero Pose", "Outfit & Gear Detail",
+            "Face 3/4 Left (45°)", "Body 3/4 Left (45°)", "Body Rear 3/4 Right (225°)",
+        ]
         lines = [
             "# X", "",
             "## Showcase - Prompt",
@@ -536,7 +542,15 @@ class TestDocLayoutHtml:
             "- **Body rear 3/4 right studio reference:** p", "",
         ]
         for img in images:
-            lines += [f"![Img]({img})", "*Seed:* 42", ""]
+            if isinstance(img, tuple):
+                label, path = img
+            else:
+                idx = next((i for i, v in enumerate(
+                    ("face_expressive", "hero_pose", "gear_detail", "face_front_l", "body_front_l", "body_rear_r")
+                ) if v in img), None)
+                label = labels[idx] if idx is not None else "Img"
+                path = img
+            lines += [f"![{label}]({path})", "*Seed:* 42", ""]
         return "\n".join(lines)
 
     def _char_views(self, name="char_x"):
@@ -822,6 +836,30 @@ class TestDominantPalette:
         html_without = build_asset_html(md_missing, template, "prop", project_root=tmp_path)
         assert "{{palette_html}}" not in html_without
         assert 'class="palette-table"' not in html_without
+
+
+def test_seed_value_and_html_accept_whole_line_italic_seed():
+    from yolkmcp_studio.core.html_parser import _seed_value, build_asset_html
+
+    assert _seed_value("*Seed:* 810001") == "810001"
+    assert _seed_value("*Seed: 810001*") == "810001"
+    assert _seed_value("*Seed:*") == ""
+    assert _seed_value("Seed: 810001") is None
+
+    template = (TEMPLATES_DIR / "prop_sheet.html").read_text(encoding="utf-8")
+    md = (
+        "# Gummy\n\n"
+        "## Anagraphic\n- **Name:** Gummy\n\n"
+        "## Front 3/4 Left - Prompt\n"
+        "- **Front 3/4 left studio view:** Studio angle caption\n\n"
+        "![Front 3/4 Left (45°)](wip/prop_gummy_front_l.png)\n"
+        "*Seed: 639656538121579*\n"
+    )
+    html = build_asset_html(md, template, "prop")
+    assert "Studio angle caption — Seed: 639656538121579" in html
+    assert "*Seed: 639656538121579*" not in html
+    assert "Seed: -" not in html
+
 
 
 

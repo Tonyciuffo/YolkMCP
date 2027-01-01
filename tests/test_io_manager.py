@@ -384,6 +384,16 @@ def test_sync_prop_stickers(tmp_path):
     assert "*Seed:* 777777" in fresh_content
     assert "*Seed:* 99999999" not in fresh_content
 
+    # Whole-line italic `*Seed: <val>*` is also matched and canonicalized back to `*Seed:* <val>`
+    italic_stale = fresh_content.replace("*Seed:* 777777", "*Seed: 99999999*", 1)
+    sheet_path.write_text(italic_stale, encoding="utf-8")
+    assert "*Seed: 99999999*" in sheet_path.read_text(encoding="utf-8")
+    synced3 = sync_sheet_media_md(str(tmp_path), "prop", "teapot")
+    assert synced3 is True
+    canon_content = sheet_path.read_text(encoding="utf-8")
+    assert "*Seed:* 777777" in canon_content
+    assert "*Seed: 99999999*" not in canon_content
+
 
 def test_split_paths():
     assert split_paths(None) == []

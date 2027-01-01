@@ -36,23 +36,23 @@ Replace each ![Img]() placeholder with the corresponding render path in this ord
 ## Wide Shot - Prompt
 - **Wide view:** hyper-realistic epic wide shot, dusty plain before scaean gate troy, colossal cyclopean walls, dawn low horizon, two tiny warrior figures facing off, long shadows, vast scale, atmospheric haze, 8k detail
 
-![Img](wip/loc_troia_wide.png)
+![Wide](wip/loc_troia_wide.png)
 *Seed:* 7878
 
 ## Detail 1 - Prompt
 - **Detail 1:** hyper-realistic detail, pale limestone rock on battlefield, smooth weathered surface, dust in crevices, morning light catching edges, shallow depth of field, 8k detail
 
-![Img](wip/loc_troia_detail_1.png)
+![Detail 1](wip/loc_troia_detail_1.png)
 *Seed:* 7878
 
 ## Detail 2 - Prompt
 - **Detail 2:** hyper-realistic detail, fallen bronze spear shaft in dust, wooden shaft splintered, bronze tip dulled, trojan sandal print beside it, dawn light, 8k detail
 
-![Img](wip/loc_troia_detail_2.png)
+![Detail 2](wip/loc_troia_detail_2.png)
 *Seed:* 7878
 
 ## Overhead - Prompt
 - **Overhead:** hyper-realistic overhead view, plain before trojan walls, scaean gate center, two figures at center, radial dust patterns, walls encircling, map-like clarity, dawn shadows, 8k detail
 
-![Img](wip/loc_troia_overhead.png)
+![Overhead](wip/loc_troia_overhead.png)
 *Seed:* 7878

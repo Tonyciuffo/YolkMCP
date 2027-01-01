@@ -13,6 +13,7 @@ from yolkmcp.core.io_manager import normalize_posix
 from yolkmcp_studio.core.asset_registry import get_asset_config, view_manifest
 from yolkmcp_studio.core.asset_checker import parse_field_line
 from yolkmcp_studio.core.image_io import extract_dominant_palette, optimize_raster_for_pdf
+from yolkmcp_studio.core.sheet_io import parse_seed_line
 from yolkmcp.core.source_utils import is_remote_source, is_uri_source
 
 
@@ -68,6 +69,7 @@ def _seed_value(line: str) -> str | None:
     to the text that follows it, which is why it stands alone.
 
         "*Seed:* 810001"  -> "810001"
+        "*Seed: 810001*"  -> "810001"
         "*Seed:* -1"      -> "-1"
         "*Seed:*"         -> ""      the tag is written, its value not recorded yet
         "Seed: 810001"    -> None
@@ -79,8 +81,7 @@ def _seed_value(line: str) -> str | None:
 
     The sheets show '-' for a view that records no seed, which the caller applies.
     """
-    m = re.match(r'^\*Seed:\*\s*(.*?)$', line)
-    return m.group(1).strip() if m else None
+    return parse_seed_line(line)
 
 
 def parse_asset_sheet(md_text: str, sections_config: dict) -> dict:
@@ -490,56 +491,26 @@ def build_storyboard_html(md_text: str, template_content: str, project_root: Pat
 def match_images_to_slots(
     images: list[dict], view_to_slot: dict, view_to_prompt: dict, asset_type: str = ""
 ) -> tuple[dict, dict, list[str], list[str]]:
-    """Assign sheet images to template slots, and report the two ways that can go wrong.
+    """Assign sheet images to template slots strictly via explicit `declared_view` alt text.
 
     Single owner of the "which view is this file" rule, so the builder and the warning pass
     cannot drift apart. Returns (image_slots, prompt_slots, unmatched, collisions).
-
-    Priority:
-    1. Explicit `declared_view` from ![ViewLabel]() alt text (new, preferred)
-    2. Fallback: regex match on filename (legacy)
     """
     image_slots: dict[str, str] = {}
     prompt_slots: dict[str, str] = {}
     unmatched: list[str] = []
     collisions: list[str] = []
 
-    # Map manifest_label -> view_name for explicit alt text resolution
     label_to_name = _get_view_label_to_name_map(asset_type)
-
-    # Sort views by descending length so more specific views match first (fallback only)
-    sorted_views = sorted(view_to_slot.items(), key=lambda item: len(item[0]), reverse=True)
 
     for img in images:
         filename = img['filename']
         declared_view = img.get('declared_view', '').strip()
-
-        # Try explicit declared_view first (new path)
-        if declared_view and declared_view in label_to_name:
-            view_name = label_to_name[declared_view]
-            slot_name = view_to_slot.get(view_name)
-            if slot_name:
-                if slot_name in image_slots:
-                    collisions.append(f"{declared_view} ({filename})")
-                image_slots[slot_name] = normalize_posix(img['full_path'])
-                prompt_label = img['prompt'] if img['prompt'] else img['description']
-                prompt_slots[view_to_prompt[view_name]] = f"{prompt_label} — Seed: {img['seed']}"
-                continue
-            # else: declared_view in label_to_name but not in view_to_slot (shouldn't happen)
-
-        # Fallback: legacy regex match on filename
-        stem = Path(filename).stem.lower().replace('-', '_')
-        matched_view = None
-        for view_name, slot_name in sorted_views:
-            v_norm = view_name.lower().replace('-', '_')
-            if re.search(rf"(?:^|_){re.escape(v_norm)}(?:_v\d+)?$", stem):
-                matched_view = (view_name, slot_name)
-                break
-
-        if matched_view:
-            view_name, slot_name = matched_view
+        view_name = label_to_name.get(declared_view) if declared_view else None
+        slot_name = view_to_slot.get(view_name) if view_name else None
+        if slot_name:
             if slot_name in image_slots:
-                collisions.append(f"{view_name} ({filename})")
+                collisions.append(f"{declared_view} ({filename})")
             image_slots[slot_name] = normalize_posix(img['full_path'])
             prompt_label = img['prompt'] if img['prompt'] else img['description']
             prompt_slots[view_to_prompt[view_name]] = f"{prompt_label} — Seed: {img['seed']}"
@@ -720,7 +691,7 @@ def build_html(
     with open(template_path, 'r', encoding='utf-8') as f:
         template_content = f.read()
 
-    if asset_type == "sb" or (asset_type != "img" and '{{img_1}}' in template_content and '{{scene_num_1}}' in template_content):
+    if asset_type == "sb":
         return build_storyboard_html(md_text, template_content, project_root=project_root)
     return build_asset_html(md_text, template_content, asset_type, project_root=project_root)
 

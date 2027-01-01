@@ -491,12 +491,6 @@ def copy_seed_sidecar(
     )
 
 
-# SSoT Canonical aliases for unified sidecar operations
-read_sidecar = read_seed_sidecar
-write_sidecar = write_seed_sidecar_json
-copy_sidecar = copy_seed_sidecar
-
-
 # ==========================================
 # 3. TEMPLATE UTILITIES
 # ==========================================
