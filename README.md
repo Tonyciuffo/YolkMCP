@@ -56,10 +56,10 @@ python -m venv .venv
 # Windows: .venv\Scripts\activate   |   macOS / Linux: source .venv/bin/activate
 
 # Install Core only (Apache-2.0: mcp + pyyaml, 3 tools)
-pip install yolkmcp
+pip install ./packages/yolkmcp
 
 # Or install Studio with all extras (Elastic-2.0: 29 tools + Core)
-pip install "yolkmcp-studio[all]"
+pip install ./packages/yolkmcp "./packages/yolkmcp-studio[all]"
 
 # Editable dev install from this monorepo
 pip install -e ./packages/yolkmcp -e "./packages/yolkmcp-studio[all,dev]"
@@ -87,7 +87,7 @@ yolkmcp serve --strict --packs all
 | `[docs]` | 5 | `pillow`, `xhtml2pdf`, `pypdfium2` | `doc_*`, `analyze_pdf` |
 | Custom external pack | N | Declared by external package | Discovered via `[project.entry-points."yolkmcp.packs"]`, strict opt-in |
 
-- **Config precedence (never reads `CWD/config.yaml`):** `--config` → `YOLKMCP_CONFIG` → OS user config (`%APPDATA%\yolkmcp\config.yaml` or `~/.config/yolkmcp/config.yaml`) → bundled `config.default.yaml`.
+- **Config precedence:** `--config` → `YOLKMCP_CONFIG` → `{repo_root}/config.yaml` (editable checkout) → OS user config (`%APPDATA%\yolkmcp\config.yaml` or `~/.config/yolkmcp/config.yaml`) → bundled `config.default.yaml`.
 - **Resource override symmetry:** both `templates/` and `workflows/` resolve `{project_root}/.opencode/{templates,workflows}/` → user `paths.{templates,workflows}` → bundled `yolkmcp/data/{templates,workflows}/`.
 - **Vision model cache:** weights download atomically to `%LOCALAPPDATA%\yolkmcp\models` (Windows) or `~/.cache/yolkmcp/models` (macOS/Linux), overridable via `YOLKMCP_CACHE_DIR` or `paths.models`.
 
@@ -150,7 +150,7 @@ yolkmcp serve --strict --packs all
         "timeout": {
           "startup": 30000,
           "catalog": 30000,
-          "execution": 2100000
+          "execution": 2700000
         }
       }
     }

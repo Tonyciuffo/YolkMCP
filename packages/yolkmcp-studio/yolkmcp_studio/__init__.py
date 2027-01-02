@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-__version__ = "4.1.0"
+__version__ = "4.1.3"
 
 STUDIO_PACKAGE_ROOT = Path(__file__).resolve().parent
 STUDIO_DATA_DIR = STUDIO_PACKAGE_ROOT / "data"
